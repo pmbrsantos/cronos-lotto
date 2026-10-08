@@ -1,0 +1,8 @@
+[
+  {"capability":"Public pages (home, how it works, draws, draw detail, stats, validator)","source":"lotto-cro.tedcrypto.io","outcome":"rebuilt","status":"done","next_action":null},
+  {"capability":"Live data (jackpot, stats, draws, prizes)","source":"existing API at lotto-cro.tedcrypto.io/api","outcome":"preserved - app reads the existing API","status":"done","next_action":null},
+  {"capability":"Installable app (PWA)","source":"new","outcome":"manifest + icons","status":"done","next_action":null},
+  {"capability":"Wallet connect, sign-in and prize claiming","source":"/api/wallet/*","outcome":"replaced by address lookup for now","status":"pending","next_action":"Needs source code to replicate the signing flow"},
+  {"capability":"Admin panel","source":"/api/admin/*","outcome":"not migrated","status":"pending","next_action":"Needs source code access"},
+  {"capability":"Backend, database, draw scripts, users","source":"lotto-scripts repo (private)","outcome":"migrate to Lovable Cloud","status":"pending","next_action":"Repo access or ZIP plus data exports"}
+]

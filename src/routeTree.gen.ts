@@ -10,33 +10,115 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as HowItWorksRouteImport } from './routes/how-it-works'
+import { Route as PrizesRouteImport } from './routes/prizes'
+import { Route as StatsRouteImport } from './routes/stats'
+import { Route as ValidatorRouteImport } from './routes/validator'
+import { Route as DrawsIndexRouteImport } from './routes/draws.index'
+import { Route as DrawsDrawNumberRouteImport } from './routes/draws.$drawNumber'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HowItWorksRoute = HowItWorksRouteImport.update({
+  id: '/how-it-works',
+  path: '/how-it-works',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrizesRoute = PrizesRouteImport.update({
+  id: '/prizes',
+  path: '/prizes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatsRoute = StatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ValidatorRoute = ValidatorRouteImport.update({
+  id: '/validator',
+  path: '/validator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DrawsIndexRoute = DrawsIndexRouteImport.update({
+  id: '/draws/',
+  path: '/draws/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DrawsDrawNumberRoute = DrawsDrawNumberRouteImport.update({
+  id: '/draws/$drawNumber',
+  path: '/draws/$drawNumber',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/how-it-works': typeof HowItWorksRoute
+  '/prizes': typeof PrizesRoute
+  '/stats': typeof StatsRoute
+  '/validator': typeof ValidatorRoute
+  '/draws/$drawNumber': typeof DrawsDrawNumberRoute
+  '/draws/': typeof DrawsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/how-it-works': typeof HowItWorksRoute
+  '/prizes': typeof PrizesRoute
+  '/stats': typeof StatsRoute
+  '/validator': typeof ValidatorRoute
+  '/draws/$drawNumber': typeof DrawsDrawNumberRoute
+  '/draws': typeof DrawsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/how-it-works': typeof HowItWorksRoute
+  '/prizes': typeof PrizesRoute
+  '/stats': typeof StatsRoute
+  '/validator': typeof ValidatorRoute
+  '/draws/$drawNumber': typeof DrawsDrawNumberRoute
+  '/draws/': typeof DrawsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/how-it-works'
+    | '/prizes'
+    | '/stats'
+    | '/validator'
+    | '/draws/$drawNumber'
+    | '/draws/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/how-it-works'
+    | '/prizes'
+    | '/stats'
+    | '/validator'
+    | '/draws/$drawNumber'
+    | '/draws'
+  id:
+    | '__root__'
+    | '/'
+    | '/how-it-works'
+    | '/prizes'
+    | '/stats'
+    | '/validator'
+    | '/draws/$drawNumber'
+    | '/draws/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  HowItWorksRoute: typeof HowItWorksRoute
+  PrizesRoute: typeof PrizesRoute
+  StatsRoute: typeof StatsRoute
+  ValidatorRoute: typeof ValidatorRoute
+  DrawsDrawNumberRoute: typeof DrawsDrawNumberRoute
+  DrawsIndexRoute: typeof DrawsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +130,59 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/how-it-works': {
+      id: '/how-it-works'
+      path: '/how-it-works'
+      fullPath: '/how-it-works'
+      preLoaderRoute: typeof HowItWorksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prizes': {
+      id: '/prizes'
+      path: '/prizes'
+      fullPath: '/prizes'
+      preLoaderRoute: typeof PrizesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stats': {
+      id: '/stats'
+      path: '/stats'
+      fullPath: '/stats'
+      preLoaderRoute: typeof StatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/validator': {
+      id: '/validator'
+      path: '/validator'
+      fullPath: '/validator'
+      preLoaderRoute: typeof ValidatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/draws/': {
+      id: '/draws/'
+      path: '/draws'
+      fullPath: '/draws/'
+      preLoaderRoute: typeof DrawsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/draws/$drawNumber': {
+      id: '/draws/$drawNumber'
+      path: '/draws/$drawNumber'
+      fullPath: '/draws/$drawNumber'
+      preLoaderRoute: typeof DrawsDrawNumberRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  HowItWorksRoute: HowItWorksRoute,
+  PrizesRoute: PrizesRoute,
+  StatsRoute: StatsRoute,
+  ValidatorRoute: ValidatorRoute,
+  DrawsDrawNumberRoute: DrawsDrawNumberRoute,
+  DrawsIndexRoute: DrawsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
