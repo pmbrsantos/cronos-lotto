@@ -20,7 +20,7 @@ const STEPS = [
   ["Tickets Are Automatically Generated", "For every 100 CRO you have staked, you receive 1 lottery ticket. Tickets are refreshed each draw cycle based on your current stake."],
   ["Each Ticket Gets 6 Numbers", "Each ticket is assigned 6 numbers from 0 to 15. These numbers are generated fairly for each draw."],
   ["Match Numbers to Win", "When the draw happens, 6 winning numbers are selected. The more numbers you match, the bigger your prize. Match all 6 for the jackpot."],
-];
+] as const;
 
 const FAQ = [
   ["Is my stake safe?", "Your stake is never at risk. CRO Lotto is a no-loss lottery. Your CRO remains delegated to the validator and continues earning staking rewards. The lottery prizes come from a separate prize pool."],
@@ -30,7 +30,7 @@ const FAQ = [
   ["How long do I have to claim my prize?", "Winners have 90 days from the draw date to claim their prize. After this period, unclaimed prizes may be rolled into future draws."],
   ["Which validator should I stake with?", "Stake with our official CRO Lotto validator, CROnquerorsNode. Any CRO staked with this validator will automatically generate lottery tickets."],
   ["How many tickets can I have?", "There is no limit. For every 100 CRO staked, you receive 1 ticket. The more you stake, the more tickets you receive."],
-];
+] as const;
 
 function HowItWorks() {
   return (
