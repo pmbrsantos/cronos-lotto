@@ -1,74 +1,110 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { LogOut, RefreshCw, Search, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Loading, PageHeader, Panel } from "@/components/lotto";
-import { API_BASE, fmtCRO, fmtDate, tierLabel, type Prize } from "@/lib/api";
+import { fmtCRO, fmtDate, shortAddr } from "@/lib/api";
+import { claimAll, clearSession, connectWallet, getWalletPrizes, loadSession, refreshStake, type WalletSession } from "@/lib/wallet";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/prizes")({
   head: () => ({
     meta: [
       { title: "My Prizes — CRO Lotto" },
-      { name: "description", content: "Check the CRO Lotto prizes won by your Cronos wallet address." },
+      { name: "description", content: "Connect your Keplr wallet to see and claim your CRO Lotto prizes." },
       { property: "og:title", content: "My Prizes — CRO Lotto" },
-      { property: "og:description", content: "Look up prizes for any Cronos wallet." },
+      { property: "og:description", content: "Connect your wallet to see and claim CRO Lotto prizes." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Prizes,
 });
 
-const KEY = "crolotto:address";
+const VALID = /^cro1[0-9a-z]{38}$/;
 
 function Prizes() {
-  const [input, setInput] = useState("");
+  const [session, setSession] = useState<WalletSession | null>(null);
+  const [lookup, setLookup] = useState("");
   const [addr, setAddr] = useState("");
-  useEffect(() => {
-    const saved = localStorage.getItem(KEY);
-    if (saved) { setInput(saved); setAddr(saved); }
-  }, []);
+  const [busy, setBusy] = useState<string | null>(null);
+  const qc = useQueryClient();
+  useEffect(() => { const s = loadSession(); if (s) { setSession(s); setAddr(s.address); } }, []);
 
-  const q = useQuery({
-    queryKey: ["walletPrizes", addr],
-    enabled: /^cro1[0-9a-z]{38}$/.test(addr),
-    queryFn: async () => {
-      const r = await fetch(`${API_BASE}/prizes/wallet/${addr}`);
-      if (!r.ok) throw new Error("Lookup failed");
-      const j = await r.json();
-      return (j.prizes ?? []) as Prize[];
-    },
-  });
+  const q = useQuery({ queryKey: ["walletPrizes", addr], enabled: VALID.test(addr), queryFn: () => getWalletPrizes(addr) });
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const a = input.trim().toLowerCase();
-    setAddr(a);
-    localStorage.setItem(KEY, a);
+  const run = async (name: string, fn: () => Promise<void>) => {
+    setBusy(name);
+    try { await fn(); } catch (e) { toast.error((e as Error).message); } finally { setBusy(null); }
   };
-  const valid = /^cro1[0-9a-z]{38}$/.test(addr);
-  const total = q.data?.reduce((s, p) => s + Number(p.amount), 0) ?? 0;
+  const connect = () => run("connect", async () => { const s = await connectWallet(); setSession(s); setAddr(s.address); toast.success("Wallet connected"); });
+  const claim = () => run("claim", async () => {
+    const r = await claimAll(session!.address);
+    toast.success(`Claimed ${r.claimedCount} prize(s) — ${fmtCRO(r.totalAmount ?? 0)}. Payment is sent in the next payout run.`);
+    qc.invalidateQueries({ queryKey: ["walletPrizes"] });
+  });
+  const mine = session && addr === session.address;
+  const pending = q.data?.stats.pendingCount ?? 0;
 
   return (
     <>
-      <PageHeader title="My Prizes" subtitle="Enter your Cronos wallet address to see your winnings" />
+      <PageHeader title="My Prizes" subtitle="Connect your wallet to see and claim your winnings" />
       <div className="mx-auto max-w-3xl space-y-6 px-4 pb-16">
-        <form onSubmit={submit} className="flex gap-2">
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="cro1…"
-            className="min-w-0 flex-1 rounded-xl border bg-card px-4 py-3 font-mono text-sm outline-none focus:border-primary" />
-          <button className="bg-gold inline-flex items-center gap-2 rounded-xl px-5 font-semibold text-primary-foreground"><Search className="h-4 w-4" /><span className="hidden sm:inline">Check</span></button>
-        </form>
-        {addr && !valid && <p className="text-sm text-destructive">That doesn't look like a Cronos address (it should start with cro1).</p>}
-        {valid && (q.isLoading ? <Loading /> : q.isError ? <p className="text-center text-muted-foreground">Couldn't load prizes right now. Please try again.</p> : (
+        {session ? (
           <Panel>
-            <div className="flex items-end justify-between">
-              <div><div className="text-sm text-muted-foreground">Total won</div><div className="text-gold text-3xl font-bold">{fmtCRO(total)}</div></div>
-              <div className="text-sm text-muted-foreground">{q.data?.length ?? 0} prizes</div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="font-mono text-sm">{shortAddr(session.address)}</div>
+                <div className="text-xs text-muted-foreground">
+                  Staked with Tedcrypto: {fmtCRO(session.stakeAmount)} ·{" "}
+                  <span className={session.isEligible ? "text-success" : "text-destructive"}>{session.isEligible ? "Eligible for draws" : "Not eligible"}</span>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button disabled={!!busy} onClick={() => run("refresh", async () => setSession(await refreshStake(session.address)))} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm">
+                  <RefreshCw className={cn("h-4 w-4", busy === "refresh" && "animate-spin")} /> Refresh stake
+                </button>
+                <button onClick={() => { clearSession(); setSession(null); setAddr(""); }} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm"><LogOut className="h-4 w-4" /> Disconnect</button>
+              </div>
             </div>
+          </Panel>
+        ) : (
+          <Panel>
+            <div className="flex flex-col items-center gap-3 text-center">
+              <button disabled={!!busy} onClick={connect} className="bg-gold inline-flex items-center gap-2 rounded-xl px-6 py-3 font-semibold text-primary-foreground disabled:opacity-60">
+                <Wallet className="h-5 w-5" /> {busy === "connect" ? "Check your wallet…" : "Connect Keplr"}
+              </button>
+              <p className="text-xs text-muted-foreground">On a phone, open this page in the Keplr app's browser.</p>
+              <form onSubmit={(e) => { e.preventDefault(); setAddr(lookup.trim().toLowerCase()); }} className="flex w-full gap-2 pt-2">
+                <input value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="…or look up a cro1… address"
+                  className="min-w-0 flex-1 rounded-xl border bg-card px-4 py-2 font-mono text-sm outline-none focus:border-primary" />
+                <button className="rounded-xl border px-4"><Search className="h-4 w-4" /></button>
+              </form>
+              {addr && !VALID.test(addr) && <p className="text-sm text-destructive">That doesn't look like a Cronos address (it should start with cro1).</p>}
+            </div>
+          </Panel>
+        )}
+
+        {VALID.test(addr) && (q.isLoading ? <Loading /> : q.isError ? <p className="text-center text-muted-foreground">Couldn't load prizes right now. Please try again.</p> : q.data && (
+          <Panel>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div><div className="text-sm text-muted-foreground">Total won</div><div className="text-gold text-3xl font-bold">{fmtCRO(q.data.stats.totalWon)}</div></div>
+              <div className="text-right text-sm text-muted-foreground">
+                <div>{q.data.stats.totalPrizes} prizes · {fmtCRO(q.data.stats.totalClaimed)} claimed</div>
+                {pending > 0 && <div className="text-primary">{pending} waiting · {fmtCRO(q.data.stats.pendingAmount)}</div>}
+              </div>
+            </div>
+            {mine && pending > 0 && (
+              <button disabled={!!busy} onClick={claim} className="bg-gold mt-4 w-full rounded-xl py-3 font-semibold text-primary-foreground disabled:opacity-60">
+                {busy === "claim" ? "Check your wallet…" : `Claim ${fmtCRO(q.data.stats.pendingAmount)}`}
+              </button>
+            )}
             <div className="mt-6 space-y-2">
-              {q.data?.length === 0 && <p className="text-muted-foreground">No prizes yet — good luck in the next draw!</p>}
-              {q.data?.map((p) => (
+              {q.data.recentPrizes.length === 0 && <p className="text-muted-foreground">No prizes yet — good luck in the next draw!</p>}
+              {q.data.recentPrizes.map((p) => (
                 <div key={p.id} className="flex items-center justify-between rounded-xl border bg-secondary px-4 py-3">
-                  <div><div className="text-sm font-medium">{tierLabel(p.matchCount)}</div><div className="text-xs text-muted-foreground">{fmtDate(p.createdAt)}</div></div>
+                  <div><div className="text-sm font-medium">{p.tierName}</div><div className="text-xs text-muted-foreground">{fmtDate(p.createdAt)}</div></div>
                   <div className="text-right">
                     <div className="font-semibold text-primary">{fmtCRO(p.amount)}</div>
                     <div className={cn("text-[10px] font-bold tracking-wider", p.status === "CLAIMED" ? "text-success" : "text-muted-foreground")}>{p.status}</div>
