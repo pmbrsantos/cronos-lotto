@@ -18,7 +18,6 @@
   },
   "dependencies": {
     "@cosmos-kit/cdcwallet": "^2.17.1",
-    "@cosmos-kit/cosmostation": "^2.17.1",
     "@cosmos-kit/keplr": "^2.17.1",
     "@cosmos-kit/react": "^2.24.1",
     "@cosmos-kit/walletconnect": "^2.15.1",

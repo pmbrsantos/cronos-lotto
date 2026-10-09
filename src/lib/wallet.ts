@@ -1,5 +1,5 @@
 // Wallet sign-in against the existing CRO Lotto server (same signed messages as the original site).
-// The wallet picker (Keplr, Cosmostation, Crypto.com — desktop and mobile) lives in components/WalletKit.
+// The wallet picker (Keplr, Crypto.com Onchain / Ult App — desktop and mobile) lives in components/WalletKit.
 import { API_BASE } from "./api";
 
 const KEY = "crolotto:wallet";

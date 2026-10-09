@@ -9,7 +9,7 @@ export const Route = createFileRoute("/how-it-works")({
       { title: "How It Works — CRO Lotto" },
       { name: "description", content: "Learn how CRO Lotto tickets, draws, prize tiers and claims work on Cronos." },
       { property: "og:title", content: "How It Works — CRO Lotto" },
-      { property: "og:description", content: "Stake 100 CRO, get 1 ticket. Match numbers to win — your stake is never at risk." },
+      { property: "og:description", content: "Stake 200 CRO, get 1 ticket. Match numbers to win — your stake is never at risk." },
     ],
   }),
   component: HowItWorks,
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/how-it-works")({
 
 const STEPS = [
   ["Stake CRO with Our Validator", "Delegate your CRO to our validator. Your stake remains yours and continues to earn staking rewards as usual."],
-  ["Tickets Are Automatically Generated", "For every 100 CRO you have staked, you receive 1 lottery ticket. Tickets are refreshed each draw cycle based on your current stake."],
+  ["Tickets Are Automatically Generated", "For every 200 CRO you have staked, you receive 1 lottery ticket. Tickets are refreshed each draw cycle based on your current stake."],
   ["Each Ticket Gets 6 Numbers", "Each ticket is assigned 6 numbers from 0 to 15. These numbers are generated fairly for each draw."],
   ["Match Numbers to Win", "When the draw happens, 6 winning numbers are selected. The more numbers you match, the bigger your prize. Match all 6 for the jackpot."],
 ] as const;
@@ -29,7 +29,7 @@ const FAQ = [
   ["Can I choose my own numbers?", "Numbers are automatically assigned to ensure fairness and randomness. This prevents any bias in number selection."],
   ["How long do I have to claim my prize?", "Winners have 90 days from the draw date to claim their prize. After this period, unclaimed prizes may be rolled into future draws."],
   ["Which validator should I stake with?", "Stake with our official CRO Lotto validator, CROnquerorsNode. Any CRO staked with this validator will automatically generate lottery tickets."],
-  ["How many tickets can I have?", "There is no limit. For every 100 CRO staked, you receive 1 ticket. The more you stake, the more tickets you receive."],
+  ["How many tickets can I have?", "There is no limit. For every 200 CRO staked, you receive 1 ticket. The more you stake, the more tickets you receive."],
 ] as const;
 
 function HowItWorks() {
@@ -67,7 +67,7 @@ function HowItWorks() {
         </Panel>
         <Panel>
           <h2 className="text-xl font-bold">Draws & Claims</h2>
-          <p className="mt-3 text-muted-foreground">Draws happen every Sunday at 8PM UTC. Winning numbers are generated with a provably fair on-chain process, verifiable on the Cronos blockchain.</p>
+          <p className="mt-3 text-muted-foreground">Draws happen every Thursday at 9PM UTC. Winning numbers are generated with a provably fair on-chain process, verifiable on the Cronos blockchain.</p>
           <p className="mt-3 text-muted-foreground">Winners are detected automatically after each draw. You have 90 days from the draw date to claim your prize.</p>
         </Panel>
         <Panel>

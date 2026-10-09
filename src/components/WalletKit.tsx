@@ -4,10 +4,8 @@ import { memo, useEffect, useRef } from "react";
 import { ChainProvider, useChain } from "@cosmos-kit/react";
 import { chains, assetLists } from "chain-registry";
 import { wallets as keplr } from "@cosmos-kit/keplr";
-import { wallets as cosmostation } from "@cosmos-kit/cosmostation";
 import { wallets as cdc } from "@cosmos-kit/cdcwallet";
 import { wallets as cdcMobile } from "@/lib/wallets/cryptocomMobile";
-import { wallets as cosmostationMobile } from "@/lib/wallets/cosmostationMobile";
 // @ts-ignore -- CSS side-effect import without type declarations
 import "@interchain-ui/react/styles";
 import { setBridge } from "@/lib/wallet";
@@ -24,8 +22,6 @@ const kitChains = (chains as any[]).filter(isCro).map(toKit);
 const kitAssets = (assetLists as any[]).filter(isCro).map((a) => ({ ...a, chain_name: a.chainName ?? a.chain_name }));
 const wallets: any[] = [
   ...keplr,
-  ...(cosmostation as any[]).filter((w) => w?.walletInfo?.name !== "cosmostation-mobile"),
-  ...cosmostationMobile,
   ...cdc,
   ...cdcMobile,
 ];
