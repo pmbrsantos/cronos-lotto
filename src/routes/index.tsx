@@ -18,7 +18,7 @@ export const Route = createFileRoute("/")({
 
 const STEPS = [
   ["Stake CRO", "Delegate your CRO to our validator on the Cronos network."],
-  ["Get Tickets", "Tickets are automatically generated. Every 100 CRO staked = 1 ticket."],
+  ["Get Tickets", "Tickets are automatically generated. Every 200 CRO staked = 1 ticket."],
   ["Await the Draw", "Draws happen on a regular schedule with provably fair number generation."],
   ["Win Prizes", "Match numbers to win. Your stake is never at risk - it's a no-loss lottery."],
 ];
@@ -41,7 +41,7 @@ function Index() {
         <div className="text-gold mt-2 text-5xl font-extrabold tracking-tight sm:text-8xl">
           {jackpot.data ? fmtCRO(jackpot.data.balance) : "—"}
         </div>
-        <p className="mt-5 text-muted-foreground">Draws happen every Sunday at 8PM UTC</p>
+        <p className="mt-5 text-muted-foreground">Draws happen every Thursday at 9PM UTC</p>
         <Link to="/how-it-works" className="bg-gold shadow-gold mt-8 inline-flex items-center gap-2 rounded-xl px-6 py-3.5 font-semibold text-primary-foreground">
           How to Participate <ArrowRight className="h-4 w-4" />
         </Link>

@@ -1,4 +1,5 @@
 // @ts-nocheck — ported verbatim from the original site's wallet adapters
+import ultLogo from '@/assets/onchain-ult.webp.asset.json';
 import {
   State,
   type Wallet,
@@ -43,8 +44,8 @@ export class CryptocomMobileWallet extends WCWallet {
 
 export const cryptocomMobileInfo: Wallet = {
   name: 'cryptocom-mobile',
-  prettyName: 'Crypto.com Onchain Wallet',
-  logo: ICON,
+  prettyName: 'Ult App (Crypto.com Onchain)',
+  logo: ultLogo.url,
   mode: 'wallet-connect',
   mobileDisabled: false,
   rejectMessage: { source: 'Request rejected' },

@@ -6,7 +6,6 @@
       "name": "tanstack_start_ts",
       "dependencies": {
         "@cosmos-kit/cdcwallet": "^2.17.1",
-        "@cosmos-kit/cosmostation": "^2.17.1",
         "@cosmos-kit/keplr": "^2.17.1",
         "@cosmos-kit/react": "^2.24.1",
         "@cosmos-kit/walletconnect": "^2.15.1",
@@ -142,8 +141,6 @@
 
     "@chain-registry/client": ["@chain-registry/client@1.53.442", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@chain-registry/client/-/client-1.53.442.tgz", { "dependencies": { "@chain-registry/types": "^0.50.442", "@chain-registry/utils": "^1.51.442", "bfs-path": "^1.0.2", "cross-fetch": "^3.1.5" } }, "sha512-Z2x9oj10R2E0EFqbv9+BmLfZkd0ybZLQDgxl0TQQw98GeqI+kaw4p4IcRfVT4hN1FS0yK78YR7aPu//ycEhVDg=="],
 
-    "@chain-registry/cosmostation": ["@chain-registry/cosmostation@1.72.721", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@chain-registry/cosmostation/-/cosmostation-1.72.721.tgz", { "dependencies": { "@chain-registry/types": "^0.50.442", "@chain-registry/utils": "^1.51.442", "@cosmostation/extension-client": "0.1.15" } }, "sha512-WBRf2OX+7/0n62ugJx61UI1RDVWlOjZIjKaK1/6jYC43b52+/a60yRdQZALT9jdVZahRHOsplcmVvfXonzOw8g=="],
-
     "@chain-registry/keplr": ["@chain-registry/keplr@1.74.721", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@chain-registry/keplr/-/keplr-1.74.721.tgz", { "dependencies": { "@chain-registry/types": "^0.50.442", "@keplr-wallet/cosmos": "0.12.28", "@keplr-wallet/crypto": "0.12.28", "semver": "^7.5.0" } }, "sha512-NpJxW8wQEVetOJJ8+TqY4FnfYA6DQ07LtwAJnWwXiVIFBZK00UOQ5ZJHS4Wae/Deld4S6vwo2XaXe/EDH/eqNA=="],
 
     "@chain-registry/types": ["@chain-registry/types@0.46.15", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@chain-registry/types/-/types-0.46.15.tgz", {}, "sha512-gzf+pkAbEZ7fKuTuwmrEAEcx1K/BNrKuCnB9s+WwSo9Ad/3s+GV5LOXcOOxjjHh9Mrs9kvnxKvzKjOwWu8gDJw=="],
@@ -180,12 +177,6 @@
 
     "@cosmos-kit/core": ["@cosmos-kit/core@2.18.1", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@cosmos-kit/core/-/core-2.18.1.tgz", { "dependencies": { "@chain-registry/client": "^1.49.11", "@chain-registry/keplr": "^1.69.13", "@chain-registry/types": "^0.46.11", "@cosmjs/amino": "^0.36.2", "@cosmjs/cosmwasm-stargate": "^0.36.2", "@cosmjs/proto-signing": "^0.36.2", "@cosmjs/stargate": "^0.36.2", "@dao-dao/cosmiframe": "^1.0.0", "@walletconnect/types": "2.11.0", "bowser": "2.11.0", "cosmjs-types": "^0.10.1", "events": "3.3.0", "nock": "13.5.4", "uuid": "^9.0.1" } }, "sha512-LIOPHJevy3kuaE/U6gAsIAb+HOpEn8zeqrp3nGJdqyTR1oYOyaGDFZUfjMph1wXTJ+vgu7Loix49TIgFCxDVXw=="],
 
-    "@cosmos-kit/cosmostation": ["@cosmos-kit/cosmostation@2.17.1", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@cosmos-kit/cosmostation/-/cosmostation-2.17.1.tgz", { "dependencies": { "@cosmos-kit/cosmostation-extension": "^2.18.1", "@cosmos-kit/cosmostation-mobile": "^2.16.1" } }, "sha512-7HYxSr5D1mi58CbLlydud3n7Ny0z+OZowi2IJTzdk8by1PZvVE5P+nOHzv+7usMsMQwVViXY3dj3HD4Fud+cfg=="],
-
-    "@cosmos-kit/cosmostation-extension": ["@cosmos-kit/cosmostation-extension@2.18.1", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@cosmos-kit/cosmostation-extension/-/cosmostation-extension-2.18.1.tgz", { "dependencies": { "@chain-registry/cosmostation": "^1.67.13", "@cosmos-kit/core": "^2.18.1" }, "peerDependencies": { "@cosmjs/amino": ">=0.32.3", "@cosmjs/proto-signing": ">=0.32.3", "cosmjs-types": ">=0.9.0" } }, "sha512-GqHCH+wCRglB7ty+3Ib+v92S4T+Z9cUZ2Pm3SoEGZWVVwcXF23dXmm0k3dN6GjpLRUejG1fX3dkd7yjfppjpZA=="],
-
-    "@cosmos-kit/cosmostation-mobile": ["@cosmos-kit/cosmostation-mobile@2.16.1", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@cosmos-kit/cosmostation-mobile/-/cosmostation-mobile-2.16.1.tgz", { "dependencies": { "@chain-registry/cosmostation": "1.67.13", "@cosmos-kit/core": "^2.18.1", "@cosmos-kit/walletconnect": "^2.15.1" } }, "sha512-F0Y2wxzBDtTOUoU0Hklj4ypmjA+uhWK6m7KB3+55Y/6PgRr/hJh6ZYoPwaTCn7rmGhm5BioWSI6FFx/db3Xe7g=="],
-
     "@cosmos-kit/keplr": ["@cosmos-kit/keplr@2.17.1", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@cosmos-kit/keplr/-/keplr-2.17.1.tgz", { "dependencies": { "@cosmos-kit/keplr-extension": "^2.17.1", "@cosmos-kit/keplr-mobile": "^2.17.1" } }, "sha512-szVutDVDCWE4bCUWNo6M49OVd1ta4opuc896KXBGPOwndSuw1si95n488zpo+ang3lRZ0IyaqpLVkDHdQ9lqSg=="],
 
     "@cosmos-kit/keplr-extension": ["@cosmos-kit/keplr-extension@2.17.1", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@cosmos-kit/keplr-extension/-/keplr-extension-2.17.1.tgz", { "dependencies": { "@chain-registry/keplr": "^1.69.13", "@cosmos-kit/core": "^2.18.1", "@keplr-wallet/provider-extension": "^0.12.95", "@keplr-wallet/types": "^0.12.95" }, "peerDependencies": { "@cosmjs/amino": ">=0.32.3", "@cosmjs/proto-signing": ">=0.32.3" } }, "sha512-81fxThFG4m4Am4cUaNVYo99nF0KBfWN+Zz6Kmgskff7FBdOlh8wGk0kEHKExX7GOnpTV2xK50lf3cVJ1ZQTYKA=="],
@@ -197,8 +188,6 @@
     "@cosmos-kit/react-lite": ["@cosmos-kit/react-lite@2.18.1", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@cosmos-kit/react-lite/-/react-lite-2.18.1.tgz", { "dependencies": { "@chain-registry/types": "^0.46.11", "@cosmos-kit/core": "^2.18.1", "@dao-dao/cosmiframe": "^1.0.0" }, "peerDependencies": { "@types/react": "latest", "@types/react-dom": "latest", "react": "^18.0.0 || ^19.0.0", "react-dom": "^18.0.0 || ^19.0.0" } }, "sha512-Us7gBZtb1eYxcwMu74ii+pIeR4TE5Q+JhSXkyKUJHh/wDQyTNhCYGpp9PJUMUAiuLuPsv1qToEoeuk6gcD7XaQ=="],
 
     "@cosmos-kit/walletconnect": ["@cosmos-kit/walletconnect@2.15.1", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@cosmos-kit/walletconnect/-/walletconnect-2.15.1.tgz", { "dependencies": { "@cosmos-kit/core": "^2.18.1", "@walletconnect/sign-client": "^2.9.0", "@walletconnect/utils": "^2.9.0", "events": "3.3.0" }, "peerDependencies": { "@cosmjs/amino": ">=0.32.3", "@cosmjs/proto-signing": ">=0.32.3", "@walletconnect/types": "2.11.0" } }, "sha512-KinnhgLbrxDpP3Teic8dZaDkD3NNHBTM341B89ua5MCz63T7bqPi6KeViHQZZeL89/hA4W4V/3ZrMg4tkdRHog=="],
-
-    "@cosmostation/extension-client": ["@cosmostation/extension-client@0.1.15", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@cosmostation/extension-client/-/extension-client-0.1.15.tgz", {}, "sha512-HlXYJjFrNpjiV/GUKhri1UL8/bhlOIFFLpRF78YDSqq16x0+plIqx5CAvEusFcKTDpVfpeD5sfUHiKvP7euNFg=="],
 
     "@dao-dao/cosmiframe": ["@dao-dao/cosmiframe@1.0.0", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@dao-dao/cosmiframe/-/cosmiframe-1.0.0.tgz", { "dependencies": { "uuid": "^9.0.1" }, "peerDependencies": { "@cosmjs/amino": ">= ^0.32", "@cosmjs/proto-signing": ">= ^0.32" } }, "sha512-xPaD9MV1tUueYl+VIJD7CEi4+MCdcgo4E1R9w8XplKlM7pvmBaSBeTz88HwITpKxWKI+DWoJngeCWu5/8oqLJQ=="],
 
@@ -1726,8 +1715,6 @@
 
     "@chain-registry/client/@chain-registry/types": ["@chain-registry/types@0.50.442", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@chain-registry/types/-/types-0.50.442.tgz", {}, "sha512-PmO6kKHmOoo3sny8UP7nWJAYOQddmVISNyO50AFEHA6s3J8BK+qrhg2z8gbr8bb671UCxmESg4u2+waoL+BcEg=="],
 
-    "@chain-registry/cosmostation/@chain-registry/types": ["@chain-registry/types@0.50.442", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@chain-registry/types/-/types-0.50.442.tgz", {}, "sha512-PmO6kKHmOoo3sny8UP7nWJAYOQddmVISNyO50AFEHA6s3J8BK+qrhg2z8gbr8bb671UCxmESg4u2+waoL+BcEg=="],
-
     "@chain-registry/keplr/@chain-registry/types": ["@chain-registry/types@0.50.442", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@chain-registry/types/-/types-0.50.442.tgz", {}, "sha512-PmO6kKHmOoo3sny8UP7nWJAYOQddmVISNyO50AFEHA6s3J8BK+qrhg2z8gbr8bb671UCxmESg4u2+waoL+BcEg=="],
 
     "@chain-registry/keplr/semver": ["semver@7.8.5", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA=="],
@@ -1737,8 +1724,6 @@
     "@chain-registry/utils/bignumber.js": ["bignumber.js@9.1.2", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/bignumber.js/-/bignumber.js-9.1.2.tgz", {}, "sha512-2/mKyZH9K85bzOEfhXDBFZTGd1CTs+5IHpeFQo9luiBG7hghdC851Pj2WAhb6E3R6b9tZj/XKhbg4fum+Kepug=="],
 
     "@cosmjs/socket/ws": ["ws@7.5.13", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/ws/-/ws-7.5.13.tgz", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": "^5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-rsKI6xDBFVf4r/x8XyChGK04QR/XHroxs/jUcoWvtEZM8TPU/X/uIY9B1CsSzYws9ZJb/6bbBu7dPhFW00CAoA=="],
-
-    "@cosmos-kit/cosmostation-mobile/@chain-registry/cosmostation": ["@chain-registry/cosmostation@1.67.13", "https://europe-west4-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/@chain-registry/cosmostation/-/cosmostation-1.67.13.tgz", { "dependencies": { "@chain-registry/types": "^0.46.11", "@chain-registry/utils": "^1.47.11", "@cosmostation/extension-client": "0.1.15" } }, "sha512-J3msIvzVlXC38fSqp5q82bcrGKqX7PC9gflNntp9wIQRZYitelcy3m1/oBBqF+TkGK7uZNbkv95je2BcX/aRrg=="],
 
     "@eslint-community/eslint-utils/eslint-visitor-keys": ["eslint-visitor-keys@3.4.3", "", {}, "sha512-wpc+LXeiyiisxPlEkUzU6svyS1frIO3Mgxj1fdy7Pm8Ygzguax2N3Fa/D/ag1WqbOprdI+uY6wMUl8/a2G+iag=="],
 

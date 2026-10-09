@@ -96,7 +96,7 @@ function Prizes() {
               <button disabled={!!busy} onClick={connect} className="bg-gold inline-flex items-center gap-2 rounded-xl px-6 py-3 font-semibold text-primary-foreground disabled:opacity-60">
                 <Wallet className="h-5 w-5" /> {busy === "connect" ? "Check your wallet…" : "Connect Wallet"}
               </button>
-              <p className="text-xs text-muted-foreground">Keplr, Cosmostation or Crypto.com — on desktop or mobile.</p>
+              <p className="text-xs text-muted-foreground">Keplr or Crypto.com Onchain on desktop · Keplr Mobile or Ult App on mobile.</p>
               <form onSubmit={(e) => { e.preventDefault(); setAddr(lookup.trim().toLowerCase()); }} className="flex w-full gap-2 pt-2">
                 <input value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="…or look up a cro1… address"
                   className="min-w-0 flex-1 rounded-xl border bg-card px-4 py-2 font-mono text-sm outline-none focus:border-primary" />
