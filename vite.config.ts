@@ -24,7 +24,7 @@ export default defineConfig({
       name: "browser-buffer",
       enforce: "pre" as const,
       resolveId(id: string) {
-        if (this.environment?.name === "client") return shimFor(id);
+        return this.environment?.name === "client" ? shimFor(id) : undefined;
       },
     }],
     optimizeDeps: { include: ["buffer", "events"] },
