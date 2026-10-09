@@ -1,18 +1,20 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut, RefreshCw, Search, Wallet } from "lucide-react";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Loading, PageHeader, Panel } from "@/components/lotto";
 import { fmtCRO, fmtDate, shortAddr } from "@/lib/api";
-import { claimAll, clearSession, connectWallet, getWalletPrizes, loadSession, refreshStake, type WalletSession } from "@/lib/wallet";
+import { authenticate, claimAll, clearSession, getBridge, getWalletPrizes, loadSession, refreshStake, subscribeBridge, type WalletSession } from "@/lib/wallet";
 import { cn } from "@/lib/utils";
+
+const WalletKit = lazy(() => import("@/components/WalletKit"));
 
 export const Route = createFileRoute("/prizes")({
   head: () => ({
     meta: [
       { title: "My Prizes — CRO Lotto" },
-      { name: "description", content: "Connect your Keplr wallet to see and claim your CRO Lotto prizes." },
+      { name: "description", content: "Connect your Cronos wallet to see and claim your CRO Lotto prizes." },
       { property: "og:title", content: "My Prizes — CRO Lotto" },
       { property: "og:description", content: "Connect your wallet to see and claim CRO Lotto prizes." },
       { property: "og:type", content: "website" },
@@ -30,6 +32,8 @@ function Prizes() {
   const [addr, setAddr] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const qc = useQueryClient();
+  const bridge = useSyncExternalStore(subscribeBridge, getBridge, () => null);
+  const wantAuth = useRef(false);
   useEffect(() => { const s = loadSession(); if (s) { setSession(s); setAddr(s.address); } }, []);
 
   const q = useQuery({ queryKey: ["walletPrizes", addr], enabled: VALID.test(addr), queryFn: () => getWalletPrizes(addr) });
@@ -38,7 +42,23 @@ function Prizes() {
     setBusy(name);
     try { await fn(); } catch (e) { toast.error((e as Error).message); } finally { setBusy(null); }
   };
-  const connect = () => run("connect", async () => { const s = await connectWallet(); setSession(s); setAddr(s.address); toast.success("Wallet connected"); });
+  // After the user picks a wallet in the popup, ask it to sign the sign-in message.
+  useEffect(() => {
+    if (!wantAuth.current || !bridge?.address || bridge.status !== "Connected") return;
+    wantAuth.current = false;
+    const a = bridge.address;
+    run("connect", async () => { const s = await authenticate(a); setSession(s); setAddr(s.address); toast.success("Wallet connected"); });
+  }, [bridge?.address, bridge?.status]);
+  const connect = () => {
+    if (!bridge) return void toast.error("Wallet options are still loading, please try again.");
+    if (bridge.address && bridge.status === "Connected") {
+      const a = bridge.address;
+      return void run("connect", async () => { const s = await authenticate(a); setSession(s); setAddr(s.address); toast.success("Wallet connected"); });
+    }
+    wantAuth.current = true;
+    bridge.openView();
+  };
+  const disconnect = () => { clearSession(); setSession(null); setAddr(""); bridge?.disconnect().catch(() => {}); };
   const claim = () => run("claim", async () => {
     const r = await claimAll(session!.address);
     toast.success(`Claimed ${r.claimedCount} prize(s) — ${fmtCRO(r.totalAmount ?? 0)}. Payment is sent in the next payout run.`);
@@ -49,6 +69,7 @@ function Prizes() {
 
   return (
     <>
+      <ClientOnly fallback={null}><Suspense fallback={null}><WalletKit /></Suspense></ClientOnly>
       <PageHeader title="My Prizes" subtitle="Connect your wallet to see and claim your winnings" />
       <div className="mx-auto max-w-3xl space-y-6 px-4 pb-16">
         {session ? (
@@ -57,7 +78,7 @@ function Prizes() {
               <div>
                 <div className="font-mono text-sm">{shortAddr(session.address)}</div>
                 <div className="text-xs text-muted-foreground">
-                  Staked with Tedcrypto: {fmtCRO(session.stakeAmount)} ·{" "}
+                  Staked: {fmtCRO(session.stakeAmount)} ·{" "}
                   <span className={session.isEligible ? "text-success" : "text-destructive"}>{session.isEligible ? "Eligible for draws" : "Not eligible"}</span>
                 </div>
               </div>
@@ -65,7 +86,7 @@ function Prizes() {
                 <button disabled={!!busy} onClick={() => run("refresh", async () => setSession(await refreshStake(session.address)))} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm">
                   <RefreshCw className={cn("h-4 w-4", busy === "refresh" && "animate-spin")} /> Refresh stake
                 </button>
-                <button onClick={() => { clearSession(); setSession(null); setAddr(""); }} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm"><LogOut className="h-4 w-4" /> Disconnect</button>
+                <button onClick={disconnect} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm"><LogOut className="h-4 w-4" /> Disconnect</button>
               </div>
             </div>
           </Panel>
@@ -73,9 +94,9 @@ function Prizes() {
           <Panel>
             <div className="flex flex-col items-center gap-3 text-center">
               <button disabled={!!busy} onClick={connect} className="bg-gold inline-flex items-center gap-2 rounded-xl px-6 py-3 font-semibold text-primary-foreground disabled:opacity-60">
-                <Wallet className="h-5 w-5" /> {busy === "connect" ? "Check your wallet…" : "Connect Keplr"}
+                <Wallet className="h-5 w-5" /> {busy === "connect" ? "Check your wallet…" : "Connect Wallet"}
               </button>
-              <p className="text-xs text-muted-foreground">On a phone, open this page in the Keplr app's browser.</p>
+              <p className="text-xs text-muted-foreground">Keplr, Cosmostation or Crypto.com — on desktop or mobile.</p>
               <form onSubmit={(e) => { e.preventDefault(); setAddr(lookup.trim().toLowerCase()); }} className="flex w-full gap-2 pt-2">
                 <input value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="…or look up a cro1… address"
                   className="min-w-0 flex-1 rounded-xl border bg-card px-4 py-2 font-mono text-sm outline-none focus:border-primary" />
