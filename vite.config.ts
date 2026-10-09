@@ -23,6 +23,7 @@ export default defineConfig({
     plugins: [{
       name: "browser-buffer",
       enforce: "pre" as const,
+      apply: "build" as const, // dev uses optimizeDeps; raw CJS paths break ESM imports there
       resolveId(id: string) {
         return this.environment?.name === "client" ? shimFor(id) : undefined;
       },
