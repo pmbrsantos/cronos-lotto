@@ -12,4 +12,9 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  vite: {
+    // Wallet libraries require("buffer"); point it at the browser package instead of Node's (externalized) builtin.
+    resolve: { alias: { buffer: "buffer/" } },
+    optimizeDeps: { include: ["buffer"] },
+  },
 });
