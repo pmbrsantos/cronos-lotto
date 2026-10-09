@@ -11,12 +11,12 @@ export class AdminError extends Error {
   }
 }
 
-export async function adminFetch<T = any>(path: string, opts: { method?: string; body?: unknown; params?: Record<string, string> } = {}): Promise<T> {
+export async function adminFetch<T = any>(path: string, opts: { method?: string; body?: unknown; params?: Record<string, string> | undefined } = {}): Promise<T> {
   const url = new URL(ORIGIN + path);
   Object.entries(opts.params ?? {}).forEach(([k, v]) => url.searchParams.set(k, v));
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   const t = getToken();
-  if (t) headers.Authorization = `Bearer ${t}`;
+  if (t) headers['Authorization'] = `Bearer ${t}`;
   const res = await fetch(url, { method: opts.method ?? "GET", headers, body: opts.body ? JSON.stringify(opts.body) : null });
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
