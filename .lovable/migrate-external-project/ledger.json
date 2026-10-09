@@ -1,8 +1,51 @@
 [
-  {"capability":"Public pages (home, how it works, draws, draw detail, stats, validator)","source":"lotto-cro.tedcrypto.io","outcome":"rebuilt","status":"done","next_action":null},
-  {"capability":"Live data (jackpot, stats, draws, prizes)","source":"existing API at lotto-cro.tedcrypto.io/api","outcome":"preserved - app reads the existing API","status":"done","next_action":null},
-  {"capability":"Installable app (PWA)","source":"new","outcome":"manifest + icons","status":"done","next_action":null},
-  {"capability":"Wallet connect, sign-in and prize claiming","source":"/api/wallet/*","outcome":"replaced by address lookup for now","status":"pending","next_action":"Needs source code to replicate the signing flow"},
-  {"capability":"Admin panel","source":"/api/admin/*","outcome":"rebuilt; uses existing server sign-in and admin API","status":"done","next_action":"Process Payments button not yet rebuilt"},
-  {"capability":"Backend, database, draw scripts, users","source":"lotto-scripts repo (private)","outcome":"migrate to Lovable Cloud","status":"pending","next_action":"Repo access or ZIP plus data exports"}
+ {
+  "capability": "Public pages (home, how it works, draws, draw detail, stats, validator)",
+  "source": "lotto-cro.tedcrypto.io",
+  "outcome": "rebuilt",
+  "status": "done",
+  "next_action": null
+ },
+ {
+  "capability": "Live data (jackpot, stats, draws, prizes)",
+  "source": "existing API at lotto-cro.tedcrypto.io/api",
+  "outcome": "preserved - app reads the existing API",
+  "status": "done",
+  "next_action": null
+ },
+ {
+  "capability": "Installable app (PWA)",
+  "source": "new",
+  "outcome": "manifest + icons",
+  "status": "done",
+  "next_action": null
+ },
+ {
+  "capability": "Wallet connect, sign-in and prize claiming",
+  "source": "/api/wallet/*",
+  "outcome": "replaced by address lookup for now",
+  "status": "pending",
+  "next_action": "Needs source code to replicate the signing flow"
+ },
+ {
+  "capability": "Admin panel",
+  "source": "/api/admin/*",
+  "outcome": "rebuilt; uses existing server sign-in and admin API",
+  "status": "done",
+  "next_action": "Process Payments button not yet rebuilt"
+ },
+ {
+  "capability": "Backend, database, draw scripts, users",
+  "source": "main lotto server (not in lotto-scripts)",
+  "outcome": "migrate to Lovable Cloud",
+  "status": "pending",
+  "next_action": "Code for the main lotto server plus data exports"
+ },
+ {
+  "capability": "Prize payouts (cron every 4h, signs with Cronos POS wallet)",
+  "source": "lotto-scripts ZIP",
+  "outcome": "kept on the user's own server; the wallet secret stays there",
+  "status": "done",
+  "next_action": null
+ }
 ]
