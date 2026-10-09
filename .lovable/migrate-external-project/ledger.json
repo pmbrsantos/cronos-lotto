@@ -23,9 +23,9 @@
  {
   "capability": "Wallet connect, sign-in and prize claiming",
   "source": "/api/wallet/*",
-  "outcome": "replaced by address lookup for now",
-  "status": "pending",
-  "next_action": "Needs source code to replicate the signing flow"
+  "outcome": "rebuilt with Keplr; same signed messages and existing server",
+  "status": "done",
+  "next_action": "User to test with a real Keplr wallet"
  },
  {
   "capability": "Admin panel",
@@ -36,10 +36,10 @@
  },
  {
   "capability": "Backend, database, draw scripts, users",
-  "source": "main lotto server (not in lotto-scripts)",
+  "source": "lotto-cro ZIP (Hono + Prisma/Postgres + Redis)",
   "outcome": "migrate to Lovable Cloud",
   "status": "pending",
-  "next_action": "Code for the main lotto server plus data exports"
+  "next_action": "Decide when to move; needs per-table data export"
  },
  {
   "capability": "Prize payouts (cron every 4h, signs with Cronos POS wallet)",
