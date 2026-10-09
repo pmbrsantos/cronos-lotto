@@ -21,11 +21,15 @@ const isCro = (x: any) => (x.chainName ?? x.chain_name) === "cryptoorgchain";
 const kitChains = (chains as any[]).filter(isCro).map(toKit);
 const kitAssets = (assetLists as any[]).filter(isCro).map((a) => ({ ...a, chain_name: a.chainName ?? a.chain_name }));
 const rename = (list: any[], name: string) => list.map((w) => { if (w.walletInfo) w.walletInfo.prettyName = name; return w; });
-const wallets: any[] = [
+// Phones and tablets can't use browser extensions, so they only get the app-based wallets.
+const ua = navigator.userAgent;
+const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+const all: any[] = [
   ...keplr,
   ...rename(cdc, "Crypto.com Onchain Extension"),
   ...rename(cdcMobile, "Ult App"),
 ];
+const wallets: any[] = isMobile ? all.filter((w) => w.walletInfo?.mode !== "extension") : all;
 
 function Bridge() {
   const chain = useChain("cryptoorgchain");
