@@ -9,7 +9,8 @@ import { fmtCRO, fmtDate, shortAddr } from "@/lib/api";
 import { authenticate, claimAll, clearSession, getBridge, getWalletPrizes, loadSession, refreshStake, subscribeBridge, type WalletSession } from "@/lib/wallet";
 import { cn } from "@/lib/utils";
 
-const WalletKit = lazy(() => import("@/components/WalletKit"));
+// Load the browser globals first, then the wallet libraries that depend on them at load time.
+const WalletKit = lazy(() => import("@/lib/wallets/polyfill").then(() => import("@/components/WalletKit")));
 
 export const Route = createFileRoute("/prizes")({
   head: () => ({
