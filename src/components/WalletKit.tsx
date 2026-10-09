@@ -20,10 +20,11 @@ const toKit = (c: any) => {
 const isCro = (x: any) => (x.chainName ?? x.chain_name) === "cryptoorgchain";
 const kitChains = (chains as any[]).filter(isCro).map(toKit);
 const kitAssets = (assetLists as any[]).filter(isCro).map((a) => ({ ...a, chain_name: a.chainName ?? a.chain_name }));
+const rename = (list: any[], name: string) => list.map((w) => { if (w.walletInfo) w.walletInfo.prettyName = name; return w; });
 const wallets: any[] = [
   ...keplr,
-  ...cdc,
-  ...cdcMobile,
+  ...rename(cdc, "Crypto.com Onchain Extension"),
+  ...rename(cdcMobile, "Ult App"),
 ];
 
 function Bridge() {
@@ -54,7 +55,7 @@ const endpointOptions = { isLazy: true, endpoints: { cryptoorgchain: { rpc: ["ht
 
 function WalletKit() {
   return (
-    <ChainProvider chains={kitChains} assetLists={kitAssets} wallets={wallets} throwErrors={false}
+    <ChainProvider chains={kitChains} assetLists={kitAssets} wallets={wallets} throwErrors={false} allowedIframeParentOrigins={[]}
       signerOptions={signerOptions} walletConnectOptions={walletConnectOptions} endpointOptions={endpointOptions}>
       <Bridge />
     </ChainProvider>
