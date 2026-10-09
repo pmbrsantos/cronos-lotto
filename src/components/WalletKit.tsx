@@ -1,5 +1,5 @@
 // Browser-only: loaded lazily. Same wallet set as the original site (desktop extensions + mobile via WalletConnect).
-import "@/lib/wallets/polyfill";
+// Browser globals (Buffer etc.) are loaded by the caller before this module — see routes/prizes.tsx.
 import { memo, useEffect, useRef } from "react";
 import { ChainProvider, useChain } from "@cosmos-kit/react";
 import { chains, assetLists } from "chain-registry";

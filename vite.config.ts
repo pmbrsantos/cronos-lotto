@@ -4,7 +4,13 @@
 //     nitro (build-only using cloudflare as a default target), VITE_* env injection, @ path alias,
 //     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+
+const mod = (p: string) => fileURLToPath(new URL(`./node_modules/${p}`, import.meta.url));
+// Browser versions of Node built-ins that the wallet libraries require().
+const SHIMS: Record<string, string> = { buffer: mod("buffer/index.js"), events: mod("events/events.js") };
+const shimFor = (id: string) => SHIMS[id.replace(/^node:/, "").replace(/\/$/, "")];
 
 export default defineConfig({
   tanstackStart: {
@@ -13,8 +19,14 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
-    // Wallet libraries require("buffer"); point it at the browser package instead of Node's (externalized) builtin.
-    resolve: { alias: { buffer: "buffer/" } },
-    optimizeDeps: { include: ["buffer"] },
+    // Wallet libraries require Node built-ins; serve browser packages instead of empty stubs in the client build.
+    plugins: [{
+      name: "browser-buffer",
+      enforce: "pre" as const,
+      resolveId(id: string) {
+        if (this.environment?.name === "client") return shimFor(id);
+      },
+    }],
+    optimizeDeps: { include: ["buffer", "events"] },
   },
 });
