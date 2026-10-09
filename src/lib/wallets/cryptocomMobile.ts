@@ -44,7 +44,7 @@ export class CryptocomMobileWallet extends WCWallet {
 
 export const cryptocomMobileInfo: Wallet = {
   name: 'cryptocom-mobile',
-  prettyName: 'Ult App (Crypto.com Onchain)',
+  prettyName: 'Ult App',
   logo: ultLogo.url,
   mode: 'wallet-connect',
   mobileDisabled: false,
