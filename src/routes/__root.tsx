@@ -88,6 +88,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    // Node-style globals expected by the wallet libraries; must run before any module.
+    scripts: [{ children: "window.global=window;var p=window.process=window.process||{};p.env=p.env||{};p.browser=true;p.version=p.version||'';p.versions=p.versions||{};" }],
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
