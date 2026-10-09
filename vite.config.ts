@@ -7,7 +7,10 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
-const BUFFER = fileURLToPath(new URL("./node_modules/buffer/index.js", import.meta.url));
+const mod = (p: string) => fileURLToPath(new URL(`./node_modules/${p}`, import.meta.url));
+// Browser versions of Node built-ins that the wallet libraries require().
+const SHIMS: Record<string, string> = { buffer: mod("buffer/index.js"), events: mod("events/events.js") };
+const shimFor = (id: string) => SHIMS[id.replace(/^node:/, "").replace(/\/$/, "")];
 
 export default defineConfig({
   tanstackStart: {
@@ -16,15 +19,14 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
-    // Wallet libraries require("buffer"); point it at the browser package instead of Node's (externalized) builtin.
+    // Wallet libraries require Node built-ins; serve browser packages instead of empty stubs in the client build.
     plugins: [{
       name: "browser-buffer",
       enforce: "pre" as const,
       resolveId(id: string) {
-        if (this.environment?.name === "client" && (id === "buffer" || id === "buffer/" || id === "node:buffer")) return BUFFER;
+        if (this.environment?.name === "client") return shimFor(id);
       },
     }],
-    resolve: { alias: [{ find: /^(node:)?buffer\/?$/, replacement: BUFFER }] },
-    optimizeDeps: { include: ["buffer"] },
+    optimizeDeps: { include: ["buffer", "events"] },
   },
 });
