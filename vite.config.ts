@@ -7,6 +7,8 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+const BUFFER = fileURLToPath(new URL("./node_modules/buffer/index.js", import.meta.url));
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
@@ -15,7 +17,14 @@ export default defineConfig({
   },
   vite: {
     // Wallet libraries require("buffer"); point it at the browser package instead of Node's (externalized) builtin.
-    resolve: { alias: [{ find: /^buffer\/?$/, replacement: fileURLToPath(new URL("./node_modules/buffer/index.js", import.meta.url)) }] },
+    plugins: [{
+      name: "browser-buffer",
+      enforce: "pre" as const,
+      resolveId(id: string) {
+        if (this.environment?.name === "client" && (id === "buffer" || id === "buffer/" || id === "node:buffer")) return BUFFER;
+      },
+    }],
+    resolve: { alias: [{ find: /^(node:)?buffer\/?$/, replacement: BUFFER }] },
     optimizeDeps: { include: ["buffer"] },
   },
 });
