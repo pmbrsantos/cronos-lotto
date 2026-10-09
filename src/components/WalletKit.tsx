@@ -27,6 +27,17 @@ const wallets: any[] = [
   ...rename(cdcMobile, "Ult App"),
 ];
 
+// Standard ADR-36 sign-in document — the same one the server checks with verifyADR36Amino.
+const adr36Doc = (signer: string, data: string) => ({
+  chain_id: "",
+  account_number: "0",
+  sequence: "0",
+  fee: { gas: "0", amount: [] },
+  msgs: [{ type: "sign/MsgSignData", value: { signer, data: btoa(unescape(encodeURIComponent(data))) } }],
+  memo: "",
+});
+const NO_EDIT = { preferNoSetFee: true, preferNoSetMemo: true, disableBalanceCheck: true };
+
 function Bridge() {
   const chain = useChain("cryptoorgchain");
   const ref = useRef(chain);
@@ -37,7 +48,16 @@ function Bridge() {
       status: chain.status,
       openView: () => ref.current.openView(),
       disconnect: () => ref.current.disconnect(),
-      signArbitrary: (signer, data) => (ref.current.signArbitrary as any)(signer, data),
+      signArbitrary: async (signer, data) => {
+        const c: any = ref.current;
+        // The Crypto.com extension shows an empty, unconfirmable screen for "sign message" requests,
+        // so ask it to sign the equivalent ADR-36 document directly instead.
+        if (String(c.wallet?.name ?? "").startsWith("cdcwallet")) {
+          const r = await c.signAmino(signer, adr36Doc(signer, data), NO_EDIT);
+          return r.signature;
+        }
+        return c.signArbitrary(signer, data);
+      },
     });
   }, [chain.address, chain.status]);
   return null;
