@@ -18,7 +18,7 @@ function Users() {
   async function add(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-    if (!f.walletAddress) delete f.walletAddress;
+    if (!f['walletAddress']) delete f['walletAddress'];
     try { await adminFetch("/api/admin/users", { method: "POST", body: f }); toast.success("User added"); setOpen(false); refresh(); }
     catch (x) { toast.error((x as Error).message); }
   }

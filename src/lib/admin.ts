@@ -17,7 +17,7 @@ export async function adminFetch<T = any>(path: string, opts: { method?: string;
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   const t = getToken();
   if (t) headers.Authorization = `Bearer ${t}`;
-  const res = await fetch(url, { method: opts.method ?? "GET", headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const res = await fetch(url, { method: opts.method ?? "GET", headers, body: opts.body ? JSON.stringify(opts.body) : null });
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
     if (res.status === 401) setToken(null);
