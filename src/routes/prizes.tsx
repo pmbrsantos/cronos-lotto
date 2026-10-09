@@ -4,6 +4,7 @@ import { LogOut, RefreshCw, Search, Wallet } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Loading, PageHeader, Panel } from "@/components/lotto";
+import { WalletBoundary } from "@/components/WalletBoundary";
 import { fmtCRO, fmtDate, shortAddr } from "@/lib/api";
 import { authenticate, claimAll, clearSession, getBridge, getWalletPrizes, loadSession, refreshStake, subscribeBridge, type WalletSession } from "@/lib/wallet";
 import { cn } from "@/lib/utils";
@@ -69,7 +70,7 @@ function Prizes() {
 
   return (
     <>
-      <ClientOnly fallback={null}><Suspense fallback={null}><WalletKit /></Suspense></ClientOnly>
+      <ClientOnly fallback={null}><WalletBoundary><Suspense fallback={null}><WalletKit /></Suspense></WalletBoundary></ClientOnly>
       <PageHeader title="My Prizes" subtitle="Connect your wallet to see and claim your winnings" />
       <div className="mx-auto max-w-3xl space-y-6 px-4 pb-16">
         {session ? (
