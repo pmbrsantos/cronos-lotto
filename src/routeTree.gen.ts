@@ -10,16 +10,30 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as PrizesRouteImport } from './routes/prizes'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as ValidatorRouteImport } from './routes/validator'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminDrawsRouteImport } from './routes/admin.draws'
+import { Route as AdminParticipantsRouteImport } from './routes/admin.participants'
+import { Route as AdminPrizesRouteImport } from './routes/admin.prizes'
+import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
+import { Route as AdminSupervisorRouteImport } from './routes/admin.supervisor'
+import { Route as AdminTicketsRouteImport } from './routes/admin.tickets'
+import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as DrawsIndexRouteImport } from './routes/draws.index'
 import { Route as DrawsDrawNumberRouteImport } from './routes/draws.$drawNumber'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HowItWorksRoute = HowItWorksRouteImport.update({
@@ -42,6 +56,46 @@ const ValidatorRoute = ValidatorRouteImport.update({
   path: '/validator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDrawsRoute = AdminDrawsRouteImport.update({
+  id: '/draws',
+  path: '/draws',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminParticipantsRoute = AdminParticipantsRouteImport.update({
+  id: '/participants',
+  path: '/participants',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPrizesRoute = AdminPrizesRouteImport.update({
+  id: '/prizes',
+  path: '/prizes',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSettingsRoute = AdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSupervisorRoute = AdminSupervisorRouteImport.update({
+  id: '/supervisor',
+  path: '/supervisor',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTicketsRoute = AdminTicketsRouteImport.update({
+  id: '/tickets',
+  path: '/tickets',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AdminRoute,
+} as any)
 const DrawsIndexRoute = DrawsIndexRouteImport.update({
   id: '/draws/',
   path: '/draws/',
@@ -55,11 +109,20 @@ const DrawsDrawNumberRoute = DrawsDrawNumberRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/how-it-works': typeof HowItWorksRoute
   '/prizes': typeof PrizesRoute
   '/stats': typeof StatsRoute
   '/validator': typeof ValidatorRoute
+  '/admin/draws': typeof AdminDrawsRoute
+  '/admin/participants': typeof AdminParticipantsRoute
+  '/admin/prizes': typeof AdminPrizesRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/supervisor': typeof AdminSupervisorRoute
+  '/admin/tickets': typeof AdminTicketsRoute
+  '/admin/users': typeof AdminUsersRoute
   '/draws/$drawNumber': typeof DrawsDrawNumberRoute
+  '/admin/': typeof AdminIndexRoute
   '/draws/': typeof DrawsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -68,28 +131,54 @@ export interface FileRoutesByTo {
   '/prizes': typeof PrizesRoute
   '/stats': typeof StatsRoute
   '/validator': typeof ValidatorRoute
+  '/admin/draws': typeof AdminDrawsRoute
+  '/admin/participants': typeof AdminParticipantsRoute
+  '/admin/prizes': typeof AdminPrizesRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/supervisor': typeof AdminSupervisorRoute
+  '/admin/tickets': typeof AdminTicketsRoute
+  '/admin/users': typeof AdminUsersRoute
   '/draws/$drawNumber': typeof DrawsDrawNumberRoute
+  '/admin': typeof AdminIndexRoute
   '/draws': typeof DrawsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/how-it-works': typeof HowItWorksRoute
   '/prizes': typeof PrizesRoute
   '/stats': typeof StatsRoute
   '/validator': typeof ValidatorRoute
+  '/admin/draws': typeof AdminDrawsRoute
+  '/admin/participants': typeof AdminParticipantsRoute
+  '/admin/prizes': typeof AdminPrizesRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/supervisor': typeof AdminSupervisorRoute
+  '/admin/tickets': typeof AdminTicketsRoute
+  '/admin/users': typeof AdminUsersRoute
   '/draws/$drawNumber': typeof DrawsDrawNumberRoute
+  '/admin/': typeof AdminIndexRoute
   '/draws/': typeof DrawsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/how-it-works'
     | '/prizes'
     | '/stats'
     | '/validator'
+    | '/admin/draws'
+    | '/admin/participants'
+    | '/admin/prizes'
+    | '/admin/settings'
+    | '/admin/supervisor'
+    | '/admin/tickets'
+    | '/admin/users'
     | '/draws/$drawNumber'
+    | '/admin/'
     | '/draws/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -98,21 +187,39 @@ export interface FileRouteTypes {
     | '/prizes'
     | '/stats'
     | '/validator'
+    | '/admin/draws'
+    | '/admin/participants'
+    | '/admin/prizes'
+    | '/admin/settings'
+    | '/admin/supervisor'
+    | '/admin/tickets'
+    | '/admin/users'
     | '/draws/$drawNumber'
+    | '/admin'
     | '/draws'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/how-it-works'
     | '/prizes'
     | '/stats'
     | '/validator'
+    | '/admin/draws'
+    | '/admin/participants'
+    | '/admin/prizes'
+    | '/admin/settings'
+    | '/admin/supervisor'
+    | '/admin/tickets'
+    | '/admin/users'
     | '/draws/$drawNumber'
+    | '/admin/'
     | '/draws/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRouteWithChildren
   HowItWorksRoute: typeof HowItWorksRoute
   PrizesRoute: typeof PrizesRoute
   StatsRoute: typeof StatsRoute
@@ -128,6 +235,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/how-it-works': {
@@ -158,6 +272,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ValidatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/draws': {
+      id: '/admin/draws'
+      path: '/draws'
+      fullPath: '/admin/draws'
+      preLoaderRoute: typeof AdminDrawsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/participants': {
+      id: '/admin/participants'
+      path: '/participants'
+      fullPath: '/admin/participants'
+      preLoaderRoute: typeof AdminParticipantsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/prizes': {
+      id: '/admin/prizes'
+      path: '/prizes'
+      fullPath: '/admin/prizes'
+      preLoaderRoute: typeof AdminPrizesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/settings': {
+      id: '/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminSettingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/supervisor': {
+      id: '/admin/supervisor'
+      path: '/supervisor'
+      fullPath: '/admin/supervisor'
+      preLoaderRoute: typeof AdminSupervisorRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/tickets': {
+      id: '/admin/tickets'
+      path: '/tickets'
+      fullPath: '/admin/tickets'
+      preLoaderRoute: typeof AdminTicketsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/draws/': {
       id: '/draws/'
       path: '/draws'
@@ -175,8 +345,33 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminRouteChildren {
+  AdminDrawsRoute: typeof AdminDrawsRoute
+  AdminParticipantsRoute: typeof AdminParticipantsRoute
+  AdminPrizesRoute: typeof AdminPrizesRoute
+  AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminSupervisorRoute: typeof AdminSupervisorRoute
+  AdminTicketsRoute: typeof AdminTicketsRoute
+  AdminUsersRoute: typeof AdminUsersRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminDrawsRoute: AdminDrawsRoute,
+  AdminParticipantsRoute: AdminParticipantsRoute,
+  AdminPrizesRoute: AdminPrizesRoute,
+  AdminSettingsRoute: AdminSettingsRoute,
+  AdminSupervisorRoute: AdminSupervisorRoute,
+  AdminTicketsRoute: AdminTicketsRoute,
+  AdminUsersRoute: AdminUsersRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRouteWithChildren,
   HowItWorksRoute: HowItWorksRoute,
   PrizesRoute: PrizesRoute,
   StatsRoute: StatsRoute,
