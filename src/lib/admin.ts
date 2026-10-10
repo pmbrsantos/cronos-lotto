@@ -1,9 +1,7 @@
-// Admin client for the existing CRO Lotto server. Sign-in returns a token that is sent as a bearer header.
-export const ORIGIN = "https://lotto-cro.tedcrypto.io";
-const TOKEN_KEY = "cro-lotto-admin-token";
+// Admin client for the built-in CRO Lotto server. Admins sign in with Lovable Cloud; the session token is sent as a bearer header.
+import { supabase } from "@/integrations/supabase/client";
 
-export const getToken = () => (typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY));
-export const setToken = (t: string | null) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY));
+export const ORIGIN = "/api/public/lotto";
 
 export class AdminError extends Error {
   constructor(public status: number, message: string) {
@@ -11,16 +9,20 @@ export class AdminError extends Error {
   }
 }
 
+async function token() {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
 export async function adminFetch<T = any>(path: string, opts: { method?: string; body?: unknown; params?: Record<string, string> | undefined } = {}): Promise<T> {
-  const url = new URL(ORIGIN + path);
+  const url = new URL(ORIGIN + path, window.location.origin);
   Object.entries(opts.params ?? {}).forEach(([k, v]) => url.searchParams.set(k, v));
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  const t = getToken();
-  if (t) headers['Authorization'] = `Bearer ${t}`;
+  const t = await token();
+  if (t) headers["Authorization"] = `Bearer ${t}`;
   const res = await fetch(url, { method: opts.method ?? "GET", headers, body: opts.body ? JSON.stringify(opts.body) : null });
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
-    if (res.status === 401) setToken(null);
     throw new AdminError(res.status, e.details || e.error || e.message || `Request failed (${res.status})`);
   }
   return res.json().catch(() => ({})) as Promise<T>;
@@ -39,6 +41,12 @@ export function pickList(r: any): any[] {
 export const toNums = (v: unknown): number[] =>
   Array.isArray(v) ? v.map(Number) : typeof v === "string" ? v.split(/[,\s-]+/).filter(Boolean).map(Number) : [];
 
-export const login = (email: string, password: string) =>
-  adminFetch<{ token: string; user: any }>("/auth/login", { method: "POST", body: { email, password } });
+export async function login(email: string, password: string) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(error.message);
+}
+export const logout = () => supabase.auth.signOut();
 export const me = () => adminFetch<{ user: any }>("/auth/me");
+export const needsSetup = () => adminFetch<{ needsSetup: boolean }>("/auth/setup").then((r) => r.needsSetup);
+export const setupFirstAdmin = (body: { email: string; password: string; name?: string }) =>
+  adminFetch("/auth/setup", { method: "POST", body });
