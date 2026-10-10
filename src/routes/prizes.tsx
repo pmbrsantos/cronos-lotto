@@ -108,7 +108,7 @@ function Prizes() {
               <form onSubmit={(e) => { e.preventDefault(); setAddr(lookup.trim().toLowerCase()); }} className="flex w-full gap-2 pt-2">
                 <input value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="…or look up a cro1… address"
                   className="min-w-0 flex-1 rounded-xl border bg-card px-4 py-2 font-mono text-sm outline-none focus:border-primary" />
-                <button className="rounded-xl border px-4"><Search className="h-4 w-4" /></button>
+                <button aria-label="Search address" className="rounded-xl border px-4"><Search className="h-4 w-4" /><span className="sr-only">Search address</span></button>
               </form>
               {addr && !VALID.test(addr) && <p className="text-sm text-destructive">That doesn't look like a Cronos address (it should start with cro1).</p>}
             </div>
