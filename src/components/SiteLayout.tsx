@@ -1,8 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
 import { BarChart3, Gem, History, Home, Info, ShieldCheck, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
-import { versionQuery } from "@/lib/api";
 
 const NAV = [
   { to: "/", label: "Home", icon: Home },
@@ -13,7 +11,6 @@ const NAV = [
 ] as const;
 
 export function SiteLayout({ children }: { children: ReactNode }) {
-  const { data: version } = useQuery(versionQuery);
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
@@ -61,7 +58,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div className="border-t py-5 text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} CRO Lotto · Built on the Cronos Network {version && `· v${version}`}
+          © 2026 CRO Lotto · Inspired with love by TedLotto · Built on the Cronos Network · v2.0
         </div>
       </footer>
 
