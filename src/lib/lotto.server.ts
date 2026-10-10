@@ -1,0 +1,380 @@
+// CRO Lotto server logic (ported from the original Hono server). Runs on the Worker only.
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { verifyAdr36 } from "./adr36.server";
+
+type Res = { status: number; body: unknown };
+type Req = { method: string; path: string; query: URLSearchParams; body: any; headers: Headers };
+
+const db = supabaseAdmin as any;
+const ok = (body: unknown): Res => ({ status: 200, body });
+const err = (status: number, error: string): Res => ({ status, body: { error } });
+const num = (v: unknown) => Number(v ?? 0);
+const toArr = (s: string) => s.split("-").map(Number);
+const TIER: Record<number, string> = { 6: "Jackpot", 5: "Second Prize", 4: "Third Prize", 3: "Fourth Prize", 2: "Fifth Prize" };
+const DECIMALS = 1e8; // basecro
+
+async function q<T = any>(p: PromiseLike<{ data: T; error: any }>): Promise<T> {
+  const { data, error } = await p;
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function settings() {
+  return q(db.from("site_settings").select("*").eq("id", "singleton").single());
+}
+
+// ---------- chain ----------
+async function chain<T>(path: string): Promise<T> {
+  const s = await settings();
+  const base = (s.chain_rest_url || "https://rest.mainnet.crypto.org").replace(/\/$/, "");
+  let last: unknown;
+  for (let i = 1; i <= 3; i++) {
+    try {
+      const r = await fetch(base + path, { headers: { Accept: "application/json" } });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return (await r.json()) as T;
+    } catch (e) {
+      last = e;
+      await new Promise((r) => setTimeout(r, 500 * i));
+    }
+  }
+  throw new Error(`Chain request failed: ${(last as Error)?.message}`);
+}
+
+async function paged<T>(path: string, key: string): Promise<T[]> {
+  const out: T[] = [];
+  let next: string | null = null;
+  do {
+    const sep = path.includes("?") ? "&" : "?";
+    const r: any = await chain(`${path}${sep}pagination.limit=1000${next ? `&pagination.key=${encodeURIComponent(next)}` : ""}`);
+    out.push(...(r[key] ?? []));
+    next = r.pagination?.next_key || null;
+  } while (next);
+  return out;
+}
+
+async function lottoStake(address: string): Promise<number> {
+  const s = await settings();
+  if (!s.validator_address) return 0;
+  const dels = await paged<any>(`/cosmos/staking/v1beta1/delegations/${address}`, "delegation_responses");
+  const d = dels.find((x) => x.delegation.validator_address === s.validator_address);
+  return d ? num(d.balance.amount) / DECIMALS : 0;
+}
+
+export async function jackpotInfo() {
+  const s = await settings();
+  const addr = s.jackpot_wallet_address;
+  const now = new Date().toISOString();
+  if (!addr) return { balance: "0", liquidBalance: "0", stakedBalance: "0", walletAddress: null, lastUpdated: now };
+  const [bal, dels] = await Promise.all([
+    chain<any>(`/cosmos/bank/v1beta1/balances/${addr}`),
+    paged<any>(`/cosmos/staking/v1beta1/delegations/${addr}`, "delegation_responses"),
+  ]);
+  const liquid = num(bal.balances?.find((b: any) => b.denom === "basecro")?.amount) / DECIMALS;
+  const staked = dels.reduce((t, d) => t + num(d.balance.amount), 0) / DECIMALS;
+  return { balance: String(liquid + staked), liquidBalance: String(liquid), stakedBalance: String(staked), walletAddress: addr, lastUpdated: now };
+}
+
+// ---------- jobs ----------
+async function logJob<T>(type: string, fn: () => Promise<T>): Promise<T> {
+  const job = await q(db.from("sync_jobs").insert({ type }).select("id").single());
+  try {
+    const r = await fn();
+    await db.from("sync_jobs").update({ status: "COMPLETED", completed_at: new Date().toISOString(), metadata: r }).eq("id", job.id);
+    return r;
+  } catch (e) {
+    await db.from("sync_jobs").update({ status: "FAILED", completed_at: new Date().toISOString(), error: (e as Error).message }).eq("id", job.id);
+    throw e;
+  }
+}
+
+/** Reads every delegation to the lotto validator and refreshes stakes + tickets. */
+export function syncAllStakes() {
+  return logJob("WALLET_STAKE", async () => {
+    const s = await settings();
+    if (!s.validator_address) throw new Error("Validator address is not set in Settings");
+    const dels = await paged<any>(`/cosmos/staking/v1beta1/validators/${s.validator_address}/delegations`, "delegation_responses");
+    const snapshot = dels.map((d) => ({ address: d.delegation.delegator_address, amount: num(d.balance.amount) / DECIMALS }));
+    return q(db.rpc("lotto_apply_stakes", { snapshot, full_snapshot: true }));
+  });
+}
+
+export function cancelExpired() {
+  return logJob("CANCEL_EXPIRED", async () => {
+    const rows = await q(db.from("prizes").update({ status: "EXPIRED", updated_at: new Date().toISOString() })
+      .eq("status", "PENDING").lte("expires_at", new Date().toISOString()).select("id"));
+    return { cancelledCount: rows.length };
+  });
+}
+
+export function runDraw() {
+  return logJob("DRAW", async () => {
+    await syncAllStakes().catch(() => null); // fresh tickets when possible; draw still runs on last snapshot
+    const pool = num((await jackpotInfo()).balance);
+    if (pool <= 0) throw new Error("Cannot run draw: jackpot wallet has zero balance");
+    const bytes = crypto.getRandomValues(new Uint8Array(6));
+    const winning = [...bytes].map((b) => String(b % 16).padStart(2, "0")).join("-");
+    const seed = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+    return q(db.rpc("lotto_run_draw", { winning, pool, seed }));
+  });
+}
+
+// ---------- shapes ----------
+const drawJson = (d: any) => ({
+  id: d.id, drawNumber: d.draw_number, winningNumbers: d.winning_numbers, winningNumbersArray: toArr(d.winning_numbers),
+  prizePool: String(d.prize_pool), executedAt: d.executed_at,
+});
+
+// ---------- auth ----------
+async function adminUser(h: Headers) {
+  const token = /^Bearer (.+)$/.exec(h.get("authorization") ?? "")?.[1];
+  if (!token) return null;
+  const { data } = await supabaseAdmin.auth.getUser(token);
+  if (!data.user) return null;
+  const role = await q(db.from("user_roles").select("*").eq("user_id", data.user.id).maybeSingle());
+  if (!role || !role.is_active) return { user: data.user, role: null };
+  return { user: data.user, role };
+}
+
+function payoutAuthorized(h: Headers) {
+  const u = process.env["PAYOUT_USERNAME"], p = process.env["PAYOUT_PASSWORD"];
+  if (!u || !p) return false;
+  const m = /^Basic (.+)$/.exec(h.get("authorization") ?? "");
+  if (!m) return false;
+  try { return atob(m[1]!) === `${u}:${p}`; } catch { return false; }
+}
+
+async function walletByAddress(address: string) {
+  return q(db.from("wallets").select("*").eq("address", address).maybeSingle());
+}
+
+async function refreshWallet(address: string) {
+  const amount = await lottoStake(address);
+  await q(db.rpc("lotto_apply_stakes", { snapshot: [{ address, amount }], full_snapshot: false }));
+  const w = await walletByAddress(address);
+  return { address, stakeAmount: String(w?.stake_amount ?? amount), isEligible: !!w && !w.is_banned && num(w.stake_amount) > 0, walletId: w?.id };
+}
+
+// ---------- router ----------
+export async function handle(r: Req): Promise<Res> {
+  const { method, path, query } = r;
+  const seg = path.split("/").filter(Boolean);
+  const m = (pattern: string) => {
+    const ps = pattern.split("/").filter(Boolean);
+    if (ps.length !== seg.length) return null;
+    const out: Record<string, string> = {};
+    for (let i = 0; i < ps.length; i++) {
+      if (ps[i]!.startsWith(":")) out[ps[i]!.slice(1)] = decodeURIComponent(seg[i]!);
+      else if (ps[i] !== seg[i]) return null;
+    }
+    return out;
+  };
+  const GET = method === "GET", POST = method === "POST";
+  let p: Record<string, string> | null;
+
+  // ----- public -----
+  if (GET && m("/config/version")) return ok({ version: "2.0" });
+  if (GET && m("/config/jackpot")) return ok({ jackpot: await jackpotInfo() });
+  if (GET && m("/config/stats/overview")) return ok({ stats: await overview() });
+  if (GET && m("/draws/latest")) {
+    const d = await q(db.from("draws").select("*").order("draw_number", { ascending: false }).limit(1).maybeSingle());
+    return d ? ok({ draw: drawJson(d) }) : err(404, "No draws yet");
+  }
+  if (GET && m("/draws")) {
+    const limit = Math.min(100, num(query.get("limit") || 20)), offset = num(query.get("offset"));
+    const rows = await q(db.from("draws").select("*").order("draw_number", { ascending: false }).range(offset, offset + limit - 1));
+    return ok({ draws: rows.map(drawJson) });
+  }
+  if (GET && (p = m("/draws/number/:n"))) {
+    const d = await q(db.from("draws").select("*").eq("draw_number", num(p["n"])).maybeSingle());
+    return d ? ok({ draw: drawJson(d) }) : err(404, "Draw not found");
+  }
+  if (GET && (p = m("/prizes/draw/:id"))) {
+    const rows = await q(db.from("prizes").select("id,draw_id,match_count,amount,status,created_at,wallets(address)").eq("draw_id", p["id"]).order("match_count", { ascending: false }));
+    return ok({ prizes: rows.map((x: any) => ({ id: x.id, drawId: x.draw_id, walletAddress: x.wallets?.address, matchCount: x.match_count, amount: String(x.amount), status: x.status, createdAt: x.created_at })) });
+  }
+  if (GET && (p = m("/wallet/prizes/:address"))) return ok(await walletPrizes(p["address"]!));
+  if (POST && m("/wallet/authenticate")) {
+    const { address, message, signature, pubKey } = r.body ?? {};
+    if (!address || !message || !signature || !pubKey?.value) return err(400, "Validation failed");
+    if (!verifyAdr36("cro", address, message, pubKey.value, signature)) return err(401, "Invalid signature");
+    return ok({ success: true, ...(await refreshWallet(address)) });
+  }
+  if (POST && (p = m("/wallet/refresh-delegation/:address"))) return ok({ success: true, ...(await refreshWallet(p["address"]!)) });
+  if (POST && (p = m("/wallet/claim/:address"))) {
+    const address = p["address"]!;
+    const { message, signature, pubKey } = r.body ?? {};
+    if (!message || !signature || !pubKey?.value) return err(400, "Signature required");
+    if (!verifyAdr36("cro", address, message, pubKey.value, signature)) return err(401, "Invalid signature");
+    const ts = Number(/Timestamp: (\d+)/.exec(message)?.[1]);
+    if (!message.includes(address) || !ts || Math.abs(Date.now() - ts) > 15 * 60_000) return err(401, "Signature expired, please try again");
+    const w = await walletByAddress(address);
+    if (!w) return err(404, "Wallet not found");
+    const now = new Date().toISOString();
+    const rows = await q(db.from("prizes").update({ status: "CLAIMED", claimed_at: now, updated_at: now })
+      .eq("wallet_id", w.id).eq("status", "PENDING").gt("expires_at", now).select("id,amount,match_count,claimed_at"));
+    if (!rows.length) return err(400, "No prizes to claim");
+    return ok({ success: true, claimedCount: rows.length, totalAmount: String(rows.reduce((t: number, x: any) => t + num(x.amount), 0)),
+      prizes: rows.map((x: any) => ({ id: x.id, amount: String(x.amount), tierName: TIER[x.match_count], claimedAt: x.claimed_at })) });
+  }
+
+  // ----- payout script (basic auth) -----
+  if (path.startsWith("/admin/lotto/")) {
+    if (!payoutAuthorized(r.headers)) return err(401, "Unauthorized");
+    if (GET && m("/admin/lotto/prizes/not-completed")) {
+      const rows = await q(db.from("prizes").select("id,amount,wallets(address)").eq("status", "CLAIMED").is("paid_at", null));
+      const by: Record<string, { wallet: string; prizes: { id: string; prize: string }[]; total: number }> = {};
+      for (const x of rows) {
+        const a = x.wallets.address;
+        (by[a] ??= { wallet: a, prizes: [], total: 0 }).prizes.push({ id: x.id, prize: String(x.amount) });
+        by[a].total += num(x.amount);
+      }
+      return ok({ data: Object.values(by).map((v) => ({ ...v, total: String(v.total) })) });
+    }
+    if (POST && m("/admin/lotto/prizes/complete")) {
+      const ids: string[] = r.body?.draw_prizes_ids ?? [];
+      const tx = String(r.body?.tx_hash ?? "");
+      if (!ids.length || !tx) return err(400, "draw_prizes_ids and tx_hash are required");
+      const now = new Date().toISOString();
+      const rows = await q(db.from("prizes").update({ paid_at: now, transaction_hash: tx, updated_at: now }).in("id", ids).eq("status", "CLAIMED").select("id"));
+      return ok({ success: true, updated: rows.length });
+    }
+    return err(404, "Not found");
+  }
+
+  // ----- admin sign-in helpers -----
+  if (GET && m("/auth/setup")) {
+    const { count } = await db.from("user_roles").select("id", { count: "exact", head: true });
+    return ok({ needsSetup: !count });
+  }
+  if (POST && m("/auth/setup")) {
+    const { count } = await db.from("user_roles").select("id", { count: "exact", head: true });
+    if (count) return err(403, "An admin already exists");
+    const { email, password, name } = r.body ?? {};
+    if (!email || !password || String(password).length < 8) return err(400, "Email and a password of at least 8 characters are required");
+    const { data, error } = await supabaseAdmin.auth.admin.createUser({ email, password, email_confirm: true });
+    if (error) return err(400, error.message);
+    await q(db.from("user_roles").insert({ user_id: data.user.id, role: "SUPER_ADMIN", name: name || null }));
+    return ok({ success: true });
+  }
+
+  // ----- admin -----
+  const a = await adminUser(r.headers);
+  if (!a) return err(401, "Please sign in");
+  if (GET && m("/auth/me")) return ok({ user: { id: a.user.id, email: a.user.email, isAdmin: !!a.role, role: a.role?.role, name: a.role?.name } });
+  if (!a.role) return err(403, "This account doesn't have admin access");
+
+  if (GET && m("/api/admin/site-settings/stats/overview")) {
+    const o = await overview();
+    return ok({ stats: { ...o, participants: o.eligibleWallets, drawsCompleted: o.totalDraws, nextDrawAt: nextThursday() } });
+  }
+  if (GET && m("/api/admin/site-settings")) {
+    const s = await settings();
+    return ok({ settings: { ticketCost: num(s.ticket_cost), minimumPrize: num(s.minimum_prize), jackpotWalletAddress: s.jackpot_wallet_address, hotWalletAddress: s.hot_wallet_address, validatorAddress: s.validator_address, validatorMoniker: s.validator_moniker, chainRestUrl: s.chain_rest_url } });
+  }
+  if (method === "PUT" && m("/api/admin/site-settings")) {
+    const b = r.body ?? {};
+    const map: Record<string, string> = { ticketCost: "ticket_cost", minimumPrize: "minimum_prize", jackpotWalletAddress: "jackpot_wallet_address", hotWalletAddress: "hot_wallet_address", validatorAddress: "validator_address", validatorMoniker: "validator_moniker", chainRestUrl: "chain_rest_url" };
+    const upd: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    for (const [k, c] of Object.entries(map)) if (k in b) upd[c] = b[k] === "" ? null : b[k];
+    await q(db.from("site_settings").update(upd).eq("id", "singleton"));
+    return ok({ success: true });
+  }
+  if (GET && m("/api/admin/draws")) {
+    const rows = await q(db.from("draws").select("*").order("draw_number", { ascending: false }).limit(Math.min(500, num(query.get("limit") || 100))));
+    return ok({ draws: rows.map(drawJson) });
+  }
+  if (GET && m("/api/admin/wallets")) {
+    const rows = await q(db.from("wallets").select("*").order("stake_amount", { ascending: false }).limit(Math.min(1000, num(query.get("limit") || 200))));
+    return ok({ wallets: rows.map((w: any) => ({ id: w.id, address: w.address, stakeAmount: String(w.stake_amount), isBanned: w.is_banned, banReason: w.ban_reason, lastSyncAt: w.last_sync_at })) });
+  }
+  if (POST && (p = m("/api/admin/wallets/:id/sync"))) {
+    const w = await q(db.from("wallets").select("address").eq("id", p["id"]).single());
+    return ok(await refreshWallet(w.address));
+  }
+  if (POST && (p = m("/api/admin/wallets/:id/ban"))) {
+    await q(db.from("wallets").update({ is_banned: true, ban_reason: r.body?.reason ?? null, updated_at: new Date().toISOString() }).eq("id", p["id"]));
+    await q(db.from("tickets").update({ is_active: false }).eq("wallet_id", p["id"]));
+    return ok({ success: true });
+  }
+  if (GET && m("/api/admin/tickets")) {
+    const rows = await q(db.from("tickets").select("id,number,is_active,is_custom,created_at,wallets(address)").eq("is_active", true).order("created_at", { ascending: false }).limit(Math.min(1000, num(query.get("limit") || 100))));
+    return ok({ tickets: rows.map((t: any) => ({ id: t.id, numbers: t.number, walletAddress: t.wallets?.address, isActive: t.is_active, type: t.is_custom ? "Custom" : "Auto", createdAt: t.created_at })) });
+  }
+  if (GET && m("/api/admin/prizes")) {
+    const rows = await q(db.from("prizes").select("*,wallets(address),tickets(number),draws(draw_number)").order("created_at", { ascending: false }).limit(500));
+    return ok({ prizes: rows.map((x: any) => ({ id: x.id, drawNumber: x.draws?.draw_number, matchCount: x.match_count, amount: String(x.amount), status: x.status === "CLAIMED" && x.paid_at ? "PAID" : x.status, walletAddress: x.wallets?.address, ticketNumbers: x.tickets?.number, expiresAt: x.expires_at, transactionHash: x.paid_at ? x.transaction_hash : null })) });
+  }
+  if (GET && m("/api/admin/prizes/expired/preview")) {
+    const { count } = await db.from("prizes").select("id", { count: "exact", head: true }).eq("status", "PENDING").lte("expires_at", new Date().toISOString());
+    return ok({ count: count ?? 0 });
+  }
+  if (POST && m("/api/admin/prizes/cancel-expired")) return ok(await cancelExpired());
+  if (GET && m("/api/admin/users")) {
+    const roles = await q(db.from("user_roles").select("*").order("created_at"));
+    const users = await Promise.all(roles.map(async (x: any) => {
+      const { data } = await supabaseAdmin.auth.admin.getUserById(x.user_id);
+      return { id: x.user_id, email: data.user?.email, name: x.name, walletAddress: x.wallet_address, role: x.role, isActive: x.is_active };
+    }));
+    return ok({ users });
+  }
+  if (POST && m("/api/admin/users")) {
+    if (a.role.role !== "SUPER_ADMIN") return err(403, "Only a super admin can add admins");
+    const { email, password, name, walletAddress, role } = r.body ?? {};
+    const { data, error } = await supabaseAdmin.auth.admin.createUser({ email, password, email_confirm: true });
+    if (error) return err(400, error.message);
+    await q(db.from("user_roles").insert({ user_id: data.user.id, name: name || null, wallet_address: walletAddress || null, role: role === "SUPER_ADMIN" ? "SUPER_ADMIN" : "ADMIN" }));
+    return ok({ success: true });
+  }
+  if (method === "DELETE" && (p = m("/api/admin/users/:id"))) {
+    if (a.role.role !== "SUPER_ADMIN") return err(403, "Only a super admin can remove admins");
+    if (p["id"] === a.user.id) return err(400, "You can't remove yourself");
+    await supabaseAdmin.auth.admin.deleteUser(p["id"]!);
+    return ok({ success: true });
+  }
+  if (GET && m("/api/admin/jobs")) {
+    const rows = await q(db.from("sync_jobs").select("*").order("created_at", { ascending: false }).limit(50));
+    return ok({ jobs: rows });
+  }
+  if (POST && (p = m("/api/admin/jobs/:name"))) {
+    if (p["name"] === "sync") return ok(await syncAllStakes());
+    if (p["name"] === "draw") return ok(await runDraw());
+    return err(404, "Unknown job");
+  }
+  return err(404, "Not found");
+}
+
+async function overview() {
+  const [w, t, d, latest] = await Promise.all([
+    db.from("wallets").select("id", { count: "exact", head: true }).eq("is_banned", false).gt("stake_amount", 0),
+    db.from("tickets").select("id", { count: "exact", head: true }).eq("is_active", true),
+    db.from("draws").select("id", { count: "exact", head: true }),
+    db.from("draws").select("draw_number").order("draw_number", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  return { eligibleWallets: w.count ?? 0, activeTickets: t.count ?? 0, latestDrawNumber: latest.data?.draw_number ?? 0, totalDraws: d.count ?? 0 };
+}
+
+function nextThursday() {
+  const d = new Date();
+  d.setUTCHours(21, 0, 0, 0);
+  while (d.getUTCDay() !== 4 || d <= new Date()) d.setUTCDate(d.getUTCDate() + 1), d.setUTCHours(21, 0, 0, 0);
+  return d.toISOString();
+}
+
+async function walletPrizes(address: string) {
+  const w = await walletByAddress(address);
+  const empty = { totalPrizes: 0, totalWon: "0", totalClaimed: "0", pendingCount: 0, pendingAmount: "0", expiringCount: 0, expiringAmount: "0" };
+  if (!w) return { wallet: { id: null, address, stakeAmount: "0" }, stats: empty, recentPrizes: [], claimablePrizes: [] };
+  const all = await q(db.from("prizes").select("*").eq("wallet_id", w.id).order("created_at", { ascending: false }));
+  const now = Date.now(), soon = now + 30 * 864e5;
+  const claimable = all.filter((x: any) => x.status === "PENDING" && Date.parse(x.expires_at) > now);
+  const expiring = claimable.filter((x: any) => Date.parse(x.expires_at) <= soon);
+  const sum = (l: any[]) => String(l.reduce((t, x) => t + num(x.amount), 0));
+  const shape = (x: any) => ({ id: x.id, drawId: x.draw_id, matchCount: x.match_count, tierName: TIER[x.match_count], amount: String(x.amount), status: x.status, expiresAt: x.expires_at, claimedAt: x.claimed_at, createdAt: x.created_at, isExpiringSoon: Date.parse(x.expires_at) <= soon });
+  return {
+    wallet: { id: w.id, address, stakeAmount: String(w.stake_amount) },
+    stats: { totalPrizes: all.length, totalWon: sum(all), totalClaimed: sum(all.filter((x: any) => x.status === "CLAIMED")), pendingCount: claimable.length, pendingAmount: sum(claimable), expiringCount: expiring.length, expiringAmount: sum(expiring) },
+    recentPrizes: all.slice(0, 25).map(shape),
+    claimablePrizes: claimable.map(shape),
+  };
+}

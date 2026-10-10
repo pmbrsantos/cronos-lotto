@@ -17,14 +17,16 @@ import { Route as StatsRouteImport } from './routes/stats'
 import { Route as ValidatorRouteImport } from './routes/validator'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminDrawsRouteImport } from './routes/admin.draws'
+import { Route as AdminJobsRouteImport } from './routes/admin.jobs'
 import { Route as AdminParticipantsRouteImport } from './routes/admin.participants'
 import { Route as AdminPrizesRouteImport } from './routes/admin.prizes'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
-import { Route as AdminSupervisorRouteImport } from './routes/admin.supervisor'
 import { Route as AdminTicketsRouteImport } from './routes/admin.tickets'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as DrawsIndexRouteImport } from './routes/draws.index'
 import { Route as DrawsDrawNumberRouteImport } from './routes/draws.$drawNumber'
+import { Route as ApiPublicJobsJobRouteImport } from './routes/api/public/jobs/$job'
+import { Route as ApiPublicLottoSplatRouteImport } from './routes/api/public/lotto/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -66,6 +68,11 @@ const AdminDrawsRoute = AdminDrawsRouteImport.update({
   path: '/draws',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminJobsRoute = AdminJobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminParticipantsRoute = AdminParticipantsRouteImport.update({
   id: '/participants',
   path: '/participants',
@@ -79,11 +86,6 @@ const AdminPrizesRoute = AdminPrizesRouteImport.update({
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminSupervisorRoute = AdminSupervisorRouteImport.update({
-  id: '/supervisor',
-  path: '/supervisor',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminTicketsRoute = AdminTicketsRouteImport.update({
@@ -106,6 +108,16 @@ const DrawsDrawNumberRoute = DrawsDrawNumberRouteImport.update({
   path: '/draws/$drawNumber',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsJobRoute = ApiPublicJobsJobRouteImport.update({
+  id: '/api/public/jobs/$job',
+  path: '/api/public/jobs/$job',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicLottoSplatRoute = ApiPublicLottoSplatRouteImport.update({
+  id: '/api/public/lotto/$',
+  path: '/api/public/lotto/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -115,15 +127,17 @@ export interface FileRoutesByFullPath {
   '/stats': typeof StatsRoute
   '/validator': typeof ValidatorRoute
   '/admin/draws': typeof AdminDrawsRoute
+  '/admin/jobs': typeof AdminJobsRoute
   '/admin/participants': typeof AdminParticipantsRoute
   '/admin/prizes': typeof AdminPrizesRoute
   '/admin/settings': typeof AdminSettingsRoute
-  '/admin/supervisor': typeof AdminSupervisorRoute
   '/admin/tickets': typeof AdminTicketsRoute
   '/admin/users': typeof AdminUsersRoute
   '/draws/$drawNumber': typeof DrawsDrawNumberRoute
   '/admin/': typeof AdminIndexRoute
   '/draws/': typeof DrawsIndexRoute
+  '/api/public/jobs/$job': typeof ApiPublicJobsJobRoute
+  '/api/public/lotto/$': typeof ApiPublicLottoSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -132,15 +146,17 @@ export interface FileRoutesByTo {
   '/stats': typeof StatsRoute
   '/validator': typeof ValidatorRoute
   '/admin/draws': typeof AdminDrawsRoute
+  '/admin/jobs': typeof AdminJobsRoute
   '/admin/participants': typeof AdminParticipantsRoute
   '/admin/prizes': typeof AdminPrizesRoute
   '/admin/settings': typeof AdminSettingsRoute
-  '/admin/supervisor': typeof AdminSupervisorRoute
   '/admin/tickets': typeof AdminTicketsRoute
   '/admin/users': typeof AdminUsersRoute
   '/draws/$drawNumber': typeof DrawsDrawNumberRoute
   '/admin': typeof AdminIndexRoute
   '/draws': typeof DrawsIndexRoute
+  '/api/public/jobs/$job': typeof ApiPublicJobsJobRoute
+  '/api/public/lotto/$': typeof ApiPublicLottoSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -151,15 +167,17 @@ export interface FileRoutesById {
   '/stats': typeof StatsRoute
   '/validator': typeof ValidatorRoute
   '/admin/draws': typeof AdminDrawsRoute
+  '/admin/jobs': typeof AdminJobsRoute
   '/admin/participants': typeof AdminParticipantsRoute
   '/admin/prizes': typeof AdminPrizesRoute
   '/admin/settings': typeof AdminSettingsRoute
-  '/admin/supervisor': typeof AdminSupervisorRoute
   '/admin/tickets': typeof AdminTicketsRoute
   '/admin/users': typeof AdminUsersRoute
   '/draws/$drawNumber': typeof DrawsDrawNumberRoute
   '/admin/': typeof AdminIndexRoute
   '/draws/': typeof DrawsIndexRoute
+  '/api/public/jobs/$job': typeof ApiPublicJobsJobRoute
+  '/api/public/lotto/$': typeof ApiPublicLottoSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -171,15 +189,17 @@ export interface FileRouteTypes {
     | '/stats'
     | '/validator'
     | '/admin/draws'
+    | '/admin/jobs'
     | '/admin/participants'
     | '/admin/prizes'
     | '/admin/settings'
-    | '/admin/supervisor'
     | '/admin/tickets'
     | '/admin/users'
     | '/draws/$drawNumber'
     | '/admin/'
     | '/draws/'
+    | '/api/public/jobs/$job'
+    | '/api/public/lotto/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -188,15 +208,17 @@ export interface FileRouteTypes {
     | '/stats'
     | '/validator'
     | '/admin/draws'
+    | '/admin/jobs'
     | '/admin/participants'
     | '/admin/prizes'
     | '/admin/settings'
-    | '/admin/supervisor'
     | '/admin/tickets'
     | '/admin/users'
     | '/draws/$drawNumber'
     | '/admin'
     | '/draws'
+    | '/api/public/jobs/$job'
+    | '/api/public/lotto/$'
   id:
     | '__root__'
     | '/'
@@ -206,15 +228,17 @@ export interface FileRouteTypes {
     | '/stats'
     | '/validator'
     | '/admin/draws'
+    | '/admin/jobs'
     | '/admin/participants'
     | '/admin/prizes'
     | '/admin/settings'
-    | '/admin/supervisor'
     | '/admin/tickets'
     | '/admin/users'
     | '/draws/$drawNumber'
     | '/admin/'
     | '/draws/'
+    | '/api/public/jobs/$job'
+    | '/api/public/lotto/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -226,6 +250,8 @@ export interface RootRouteChildren {
   ValidatorRoute: typeof ValidatorRoute
   DrawsDrawNumberRoute: typeof DrawsDrawNumberRoute
   DrawsIndexRoute: typeof DrawsIndexRoute
+  ApiPublicJobsJobRoute: typeof ApiPublicJobsJobRoute
+  ApiPublicLottoSplatRoute: typeof ApiPublicLottoSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -286,6 +312,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDrawsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/jobs': {
+      id: '/admin/jobs'
+      path: '/jobs'
+      fullPath: '/admin/jobs'
+      preLoaderRoute: typeof AdminJobsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/participants': {
       id: '/admin/participants'
       path: '/participants'
@@ -305,13 +338,6 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/admin/settings'
       preLoaderRoute: typeof AdminSettingsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/supervisor': {
-      id: '/admin/supervisor'
-      path: '/supervisor'
-      fullPath: '/admin/supervisor'
-      preLoaderRoute: typeof AdminSupervisorRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/tickets': {
@@ -342,15 +368,29 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DrawsDrawNumberRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/$job': {
+      id: '/api/public/jobs/$job'
+      path: '/api/public/jobs/$job'
+      fullPath: '/api/public/jobs/$job'
+      preLoaderRoute: typeof ApiPublicJobsJobRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/lotto/$': {
+      id: '/api/public/lotto/$'
+      path: '/api/public/lotto/$'
+      fullPath: '/api/public/lotto/$'
+      preLoaderRoute: typeof ApiPublicLottoSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AdminRouteChildren {
   AdminDrawsRoute: typeof AdminDrawsRoute
+  AdminJobsRoute: typeof AdminJobsRoute
   AdminParticipantsRoute: typeof AdminParticipantsRoute
   AdminPrizesRoute: typeof AdminPrizesRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
-  AdminSupervisorRoute: typeof AdminSupervisorRoute
   AdminTicketsRoute: typeof AdminTicketsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -358,10 +398,10 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminDrawsRoute: AdminDrawsRoute,
+  AdminJobsRoute: AdminJobsRoute,
   AdminParticipantsRoute: AdminParticipantsRoute,
   AdminPrizesRoute: AdminPrizesRoute,
   AdminSettingsRoute: AdminSettingsRoute,
-  AdminSupervisorRoute: AdminSupervisorRoute,
   AdminTicketsRoute: AdminTicketsRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
@@ -378,6 +418,8 @@ const rootRouteChildren: RootRouteChildren = {
   ValidatorRoute: ValidatorRoute,
   DrawsDrawNumberRoute: DrawsDrawNumberRoute,
   DrawsIndexRoute: DrawsIndexRoute,
+  ApiPublicJobsJobRoute: ApiPublicJobsJobRoute,
+  ApiPublicLottoSplatRoute: ApiPublicLottoSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
