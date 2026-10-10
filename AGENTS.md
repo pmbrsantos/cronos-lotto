@@ -8,6 +8,8 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
-- Lotto data is read directly from the existing CRO Lotto API (src/lib/api.ts) — the original backend is still the source of truth until it is migrated.
+- The lotto backend runs in this app: logic in `src/lib/lotto.server.ts`, data in Lovable Cloud tables accessed only server-side (RLS on, no client policies). Pages read via the `lottoGet` server fn; wallet sign-in, admin and the payout script hit `/api/public/lotto/*`, each action verifying its caller (ADR-36 signature, admin session + user_roles, or payout basic auth) — keeps one API shape for app and external payout script.
+- Heavy per-row lotto work (stake→ticket allocation, draw matching/prize split) lives in SQL functions `lotto_apply_stakes` / `lotto_run_draw`; winning numbers come from crypto.getRandomValues in the Worker — avoids Worker subrequest/CPU limits.
+- Scheduled jobs call `/api/public/jobs/$job` with the token in `private.job_token`; do not schedule the draw until the old server is switched off, or both systems would run draws.
 - Wallets connect without cosmos-kit, mirroring the staking dashboard project: extensions via injected `window.keplr`/`window.leap` signArbitrary, phones via WalletConnect sign-client with an ADR-36 doc over `cosmos_signAmino` and direct app deep links — cosmos-kit's adapters stalled on the Crypto.com extension and phone apps.
 - WalletConnect needs Node built-in shims (buffer, events) via the resolveId plugin in vite.config.ts, plus `src/lib/wallets/polyfill.ts` loaded before sign-client and listed in package.json `sideEffects` — the production build otherwise stubs them out.
