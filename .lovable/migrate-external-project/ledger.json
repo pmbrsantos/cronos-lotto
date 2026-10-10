@@ -1,51 +1,9 @@
 [
- {
-  "capability": "Public pages (home, how it works, draws, draw detail, stats, validator)",
-  "source": "lotto-cro.tedcrypto.io",
-  "outcome": "rebuilt",
-  "status": "done",
-  "next_action": null
- },
- {
-  "capability": "Live data (jackpot, stats, draws, prizes)",
-  "source": "existing API at lotto-cro.tedcrypto.io/api",
-  "outcome": "preserved - app reads the existing API",
-  "status": "done",
-  "next_action": null
- },
- {
-  "capability": "Installable app (PWA)",
-  "source": "new",
-  "outcome": "manifest + icons",
-  "status": "done",
-  "next_action": null
- },
- {
-  "capability": "Wallet connect, sign-in and prize claiming",
-  "source": "/api/wallet/*",
-  "outcome": "rebuilt with Keplr; same signed messages and existing server",
-  "status": "done",
-  "next_action": "User to test with a real Keplr wallet"
- },
- {
-  "capability": "Admin panel",
-  "source": "/api/admin/*",
-  "outcome": "rebuilt; uses existing server sign-in and admin API",
-  "status": "done",
-  "next_action": "Process Payments button not yet rebuilt"
- },
- {
-  "capability": "Backend, database, draw scripts, users",
-  "source": "lotto-cro ZIP (Hono + Prisma/Postgres + Redis)",
-  "outcome": "migrate to Lovable Cloud",
-  "status": "pending",
-  "next_action": "Decide when to move; needs per-table data export"
- },
- {
-  "capability": "Prize payouts (cron every 4h, signs with Cronos POS wallet)",
-  "source": "lotto-scripts ZIP",
-  "outcome": "kept on the user's own server; the wallet secret stays there",
-  "status": "done",
-  "next_action": null
- }
+ {"capability": "Public pages (home, how it works, draws, draw detail, stats, validator)", "source": "old site", "outcome": "rebuilt", "status": "done", "next_action": null},
+ {"capability": "Backend, database, draw and sync logic", "source": "lotto-cro ZIP (Hono + Prisma/Postgres + Redis)", "outcome": "rebuilt in Lovable Cloud; Redis dropped", "status": "done", "next_action": null},
+ {"capability": "Wallet connect, sign-in and prize claiming", "source": "/api/wallet/*", "outcome": "rebuilt; signatures checked by this app", "status": "done", "next_action": "User to test with a real wallet after data import"},
+ {"capability": "Admin panel", "source": "/api/admin/*", "outcome": "rebuilt on Cloud sign-in; Supervisor replaced by Jobs", "status": "done", "next_action": "User creates first admin at /admin"},
+ {"capability": "Data (wallets, tickets, draws, prizes, settings)", "source": "old Postgres", "outcome": "import from CSV export", "status": "pending", "next_action": "User runs export command and uploads files"},
+ {"capability": "Scheduled sync + Thursday draw", "source": "old scheduler", "outcome": "pg_cron calling /api/public/jobs", "status": "pending", "next_action": "Schedule at switch-over, after publish"},
+ {"capability": "Prize payouts (cron every 4h, Cronos POS wallet)", "source": "lotto-scripts", "outcome": "stays on user's server; compatible endpoint /api/public/lotto/admin/lotto/prizes/*", "status": "pending", "next_action": "Save payout username/password secrets, repoint script at switch-over"}
 ]
