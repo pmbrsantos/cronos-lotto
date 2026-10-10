@@ -38,7 +38,7 @@ const addressFrom = (accounts?: string[]) => accounts?.find((a) => a.includes(CH
 
 async function restore(address: string) {
   const c = await client();
-  const s = c.session.getAll().reverse().find((x) => addressFrom(x.namespaces.cosmos?.accounts) === address);
+  const s = c.session.getAll().reverse().find((x) => addressFrom(x.namespaces["cosmos"]?.accounts) === address);
   if (s) topic = s.topic;
   return !!s;
 }
@@ -53,7 +53,7 @@ export async function connectWc(onUri: (uri: string) => void): Promise<string> {
   });
   if (uri) onUri(uri);
   const session = await approval();
-  const a = addressFrom(session.namespaces.cosmos?.accounts);
+  const a = addressFrom(session.namespaces["cosmos"]?.accounts);
   if (!a) throw new Error("No Cronos address was returned by the wallet.");
   topic = session.topic;
   return a;
