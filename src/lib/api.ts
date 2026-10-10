@@ -1,7 +1,9 @@
 import { queryOptions } from "@tanstack/react-query";
 
-// Existing CRO Lotto backend (kept as the source of truth for draws, tickets and prizes).
-export const API_BASE = "https://lotto-cro.tedcrypto.io/api";
+import { lottoGet } from "./lotto.functions";
+
+// CRO Lotto backend running inside this app (wallet sign-in, admin, payout script).
+export const API_BASE = "/api/public/lotto";
 
 export type Draw = {
   id: string;
@@ -22,9 +24,8 @@ export type Prize = {
 };
 
 async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`);
-  if (!res.ok) throw new Error(`Request failed (${res.status})`);
-  return res.json() as Promise<T>;
+  const [p, qs] = path.split("?");
+  return lottoGet({ data: { path: p!, query: Object.fromEntries(new URLSearchParams(qs ?? "")) } }) as Promise<T>;
 }
 
 const stale = 60_000;

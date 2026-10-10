@@ -1,4 +1,4 @@
-// Wallet sign-in against the existing CRO Lotto server (same signed messages as the original site).
+// Wallet sign-in against the CRO Lotto server (same signed messages as the original site).
 // Desktop: Keplr / Crypto.com Onchain browser extensions. Phones: Ult App / Keplr Mobile via WalletConnect.
 import { API_BASE } from "./api";
 
@@ -89,7 +89,6 @@ export type WalletPrizes = {
   recentPrizes: { id: string; tierName: string; matchCount: number; amount: string; status: string; expiresAt: string; createdAt: string }[];
 };
 export async function getWalletPrizes(address: string): Promise<WalletPrizes> {
-  const r = await fetch(`${API_BASE}/wallet/prizes/${address}`);
-  if (!r.ok) throw new Error("Lookup failed");
-  return r.json();
+  const { lottoGet } = await import("./lotto.functions");
+  return lottoGet({ data: { path: `/wallet/prizes/${address}` } });
 }

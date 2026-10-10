@@ -25,6 +25,8 @@ import { Route as AdminTicketsRouteImport } from './routes/admin.tickets'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as DrawsIndexRouteImport } from './routes/draws.index'
 import { Route as DrawsDrawNumberRouteImport } from './routes/draws.$drawNumber'
+import { Route as ApiPublicJobsJobRouteImport } from './routes/api/public/jobs/$job'
+import { Route as ApiPublicLottoSplatRouteImport } from './routes/api/public/lotto/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -106,6 +108,16 @@ const DrawsDrawNumberRoute = DrawsDrawNumberRouteImport.update({
   path: '/draws/$drawNumber',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsJobRoute = ApiPublicJobsJobRouteImport.update({
+  id: '/api/public/jobs/$job',
+  path: '/api/public/jobs/$job',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicLottoSplatRoute = ApiPublicLottoSplatRouteImport.update({
+  id: '/api/public/lotto/$',
+  path: '/api/public/lotto/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -124,6 +136,8 @@ export interface FileRoutesByFullPath {
   '/draws/$drawNumber': typeof DrawsDrawNumberRoute
   '/admin/': typeof AdminIndexRoute
   '/draws/': typeof DrawsIndexRoute
+  '/api/public/jobs/$job': typeof ApiPublicJobsJobRoute
+  '/api/public/lotto/$': typeof ApiPublicLottoSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -141,6 +155,8 @@ export interface FileRoutesByTo {
   '/draws/$drawNumber': typeof DrawsDrawNumberRoute
   '/admin': typeof AdminIndexRoute
   '/draws': typeof DrawsIndexRoute
+  '/api/public/jobs/$job': typeof ApiPublicJobsJobRoute
+  '/api/public/lotto/$': typeof ApiPublicLottoSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -160,6 +176,8 @@ export interface FileRoutesById {
   '/draws/$drawNumber': typeof DrawsDrawNumberRoute
   '/admin/': typeof AdminIndexRoute
   '/draws/': typeof DrawsIndexRoute
+  '/api/public/jobs/$job': typeof ApiPublicJobsJobRoute
+  '/api/public/lotto/$': typeof ApiPublicLottoSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -180,6 +198,8 @@ export interface FileRouteTypes {
     | '/draws/$drawNumber'
     | '/admin/'
     | '/draws/'
+    | '/api/public/jobs/$job'
+    | '/api/public/lotto/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -197,6 +217,8 @@ export interface FileRouteTypes {
     | '/draws/$drawNumber'
     | '/admin'
     | '/draws'
+    | '/api/public/jobs/$job'
+    | '/api/public/lotto/$'
   id:
     | '__root__'
     | '/'
@@ -215,6 +237,8 @@ export interface FileRouteTypes {
     | '/draws/$drawNumber'
     | '/admin/'
     | '/draws/'
+    | '/api/public/jobs/$job'
+    | '/api/public/lotto/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -226,6 +250,8 @@ export interface RootRouteChildren {
   ValidatorRoute: typeof ValidatorRoute
   DrawsDrawNumberRoute: typeof DrawsDrawNumberRoute
   DrawsIndexRoute: typeof DrawsIndexRoute
+  ApiPublicJobsJobRoute: typeof ApiPublicJobsJobRoute
+  ApiPublicLottoSplatRoute: typeof ApiPublicLottoSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -342,6 +368,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DrawsDrawNumberRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/$job': {
+      id: '/api/public/jobs/$job'
+      path: '/api/public/jobs/$job'
+      fullPath: '/api/public/jobs/$job'
+      preLoaderRoute: typeof ApiPublicJobsJobRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/lotto/$': {
+      id: '/api/public/lotto/$'
+      path: '/api/public/lotto/$'
+      fullPath: '/api/public/lotto/$'
+      preLoaderRoute: typeof ApiPublicLottoSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -378,6 +418,8 @@ const rootRouteChildren: RootRouteChildren = {
   ValidatorRoute: ValidatorRoute,
   DrawsDrawNumberRoute: DrawsDrawNumberRoute,
   DrawsIndexRoute: DrawsIndexRoute,
+  ApiPublicJobsJobRoute: ApiPublicJobsJobRoute,
+  ApiPublicLottoSplatRoute: ApiPublicLottoSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
