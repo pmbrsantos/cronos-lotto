@@ -9,4 +9,5 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 - Lotto data is read directly from the existing CRO Lotto API (src/lib/api.ts) — the original backend is still the source of truth until it is migrated.
-- Wallet libraries need browser shims for Node built-ins (buffer, events) via the resolveId plugin in vite.config.ts, plus `src/lib/wallets/polyfill.ts` loaded before `WalletKit` and listed in package.json `sideEffects` — the production build otherwise stubs them out and the wallet picker crashes.
+- Wallets connect without cosmos-kit, mirroring the staking dashboard project: extensions via injected `window.keplr`/`window.leap` signArbitrary, phones via WalletConnect sign-client with an ADR-36 doc over `cosmos_signAmino` and direct app deep links — cosmos-kit's adapters stalled on the Crypto.com extension and phone apps.
+- WalletConnect needs Node built-in shims (buffer, events) via the resolveId plugin in vite.config.ts, plus `src/lib/wallets/polyfill.ts` loaded before sign-client and listed in package.json `sideEffects` — the production build otherwise stubs them out.
