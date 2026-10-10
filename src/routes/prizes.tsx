@@ -91,7 +91,7 @@ function Prizes() {
                 </div>
               </div>
               <div className="flex gap-2">
-                <button disabled={!!busy} onClick={() => run("refresh", async () => setSession(await refreshStake(session.address)))} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm">
+                <button disabled={!!busy} onClick={() => run("refresh", async () => setSession(await refreshStake(session)))} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm">
                   <RefreshCw className={cn("h-4 w-4", busy === "refresh" && "animate-spin")} /> Refresh stake
                 </button>
                 <button onClick={disconnect} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm"><LogOut className="h-4 w-4" /> Disconnect</button>
