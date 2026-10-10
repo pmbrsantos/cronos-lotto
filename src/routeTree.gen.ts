@@ -17,10 +17,10 @@ import { Route as StatsRouteImport } from './routes/stats'
 import { Route as ValidatorRouteImport } from './routes/validator'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminDrawsRouteImport } from './routes/admin.draws'
+import { Route as AdminJobsRouteImport } from './routes/admin.jobs'
 import { Route as AdminParticipantsRouteImport } from './routes/admin.participants'
 import { Route as AdminPrizesRouteImport } from './routes/admin.prizes'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
-import { Route as AdminSupervisorRouteImport } from './routes/admin.supervisor'
 import { Route as AdminTicketsRouteImport } from './routes/admin.tickets'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as DrawsIndexRouteImport } from './routes/draws.index'
@@ -68,6 +68,11 @@ const AdminDrawsRoute = AdminDrawsRouteImport.update({
   path: '/draws',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminJobsRoute = AdminJobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminParticipantsRoute = AdminParticipantsRouteImport.update({
   id: '/participants',
   path: '/participants',
@@ -81,11 +86,6 @@ const AdminPrizesRoute = AdminPrizesRouteImport.update({
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminSupervisorRoute = AdminSupervisorRouteImport.update({
-  id: '/supervisor',
-  path: '/supervisor',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminTicketsRoute = AdminTicketsRouteImport.update({
@@ -127,10 +127,10 @@ export interface FileRoutesByFullPath {
   '/stats': typeof StatsRoute
   '/validator': typeof ValidatorRoute
   '/admin/draws': typeof AdminDrawsRoute
+  '/admin/jobs': typeof AdminJobsRoute
   '/admin/participants': typeof AdminParticipantsRoute
   '/admin/prizes': typeof AdminPrizesRoute
   '/admin/settings': typeof AdminSettingsRoute
-  '/admin/supervisor': typeof AdminSupervisorRoute
   '/admin/tickets': typeof AdminTicketsRoute
   '/admin/users': typeof AdminUsersRoute
   '/draws/$drawNumber': typeof DrawsDrawNumberRoute
@@ -146,10 +146,10 @@ export interface FileRoutesByTo {
   '/stats': typeof StatsRoute
   '/validator': typeof ValidatorRoute
   '/admin/draws': typeof AdminDrawsRoute
+  '/admin/jobs': typeof AdminJobsRoute
   '/admin/participants': typeof AdminParticipantsRoute
   '/admin/prizes': typeof AdminPrizesRoute
   '/admin/settings': typeof AdminSettingsRoute
-  '/admin/supervisor': typeof AdminSupervisorRoute
   '/admin/tickets': typeof AdminTicketsRoute
   '/admin/users': typeof AdminUsersRoute
   '/draws/$drawNumber': typeof DrawsDrawNumberRoute
@@ -167,10 +167,10 @@ export interface FileRoutesById {
   '/stats': typeof StatsRoute
   '/validator': typeof ValidatorRoute
   '/admin/draws': typeof AdminDrawsRoute
+  '/admin/jobs': typeof AdminJobsRoute
   '/admin/participants': typeof AdminParticipantsRoute
   '/admin/prizes': typeof AdminPrizesRoute
   '/admin/settings': typeof AdminSettingsRoute
-  '/admin/supervisor': typeof AdminSupervisorRoute
   '/admin/tickets': typeof AdminTicketsRoute
   '/admin/users': typeof AdminUsersRoute
   '/draws/$drawNumber': typeof DrawsDrawNumberRoute
@@ -189,10 +189,10 @@ export interface FileRouteTypes {
     | '/stats'
     | '/validator'
     | '/admin/draws'
+    | '/admin/jobs'
     | '/admin/participants'
     | '/admin/prizes'
     | '/admin/settings'
-    | '/admin/supervisor'
     | '/admin/tickets'
     | '/admin/users'
     | '/draws/$drawNumber'
@@ -208,10 +208,10 @@ export interface FileRouteTypes {
     | '/stats'
     | '/validator'
     | '/admin/draws'
+    | '/admin/jobs'
     | '/admin/participants'
     | '/admin/prizes'
     | '/admin/settings'
-    | '/admin/supervisor'
     | '/admin/tickets'
     | '/admin/users'
     | '/draws/$drawNumber'
@@ -228,10 +228,10 @@ export interface FileRouteTypes {
     | '/stats'
     | '/validator'
     | '/admin/draws'
+    | '/admin/jobs'
     | '/admin/participants'
     | '/admin/prizes'
     | '/admin/settings'
-    | '/admin/supervisor'
     | '/admin/tickets'
     | '/admin/users'
     | '/draws/$drawNumber'
@@ -312,6 +312,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDrawsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/jobs': {
+      id: '/admin/jobs'
+      path: '/jobs'
+      fullPath: '/admin/jobs'
+      preLoaderRoute: typeof AdminJobsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/participants': {
       id: '/admin/participants'
       path: '/participants'
@@ -331,13 +338,6 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/admin/settings'
       preLoaderRoute: typeof AdminSettingsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/supervisor': {
-      id: '/admin/supervisor'
-      path: '/supervisor'
-      fullPath: '/admin/supervisor'
-      preLoaderRoute: typeof AdminSupervisorRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/tickets': {
@@ -387,10 +387,10 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminDrawsRoute: typeof AdminDrawsRoute
+  AdminJobsRoute: typeof AdminJobsRoute
   AdminParticipantsRoute: typeof AdminParticipantsRoute
   AdminPrizesRoute: typeof AdminPrizesRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
-  AdminSupervisorRoute: typeof AdminSupervisorRoute
   AdminTicketsRoute: typeof AdminTicketsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -398,10 +398,10 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminDrawsRoute: AdminDrawsRoute,
+  AdminJobsRoute: AdminJobsRoute,
   AdminParticipantsRoute: AdminParticipantsRoute,
   AdminPrizesRoute: AdminPrizesRoute,
   AdminSettingsRoute: AdminSettingsRoute,
-  AdminSupervisorRoute: AdminSupervisorRoute,
   AdminTicketsRoute: AdminTicketsRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
