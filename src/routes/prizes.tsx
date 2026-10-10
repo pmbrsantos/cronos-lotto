@@ -1,16 +1,14 @@
-import { ClientOnly, createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut, RefreshCw, Search, Wallet } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loading, PageHeader, Panel } from "@/components/lotto";
-import { WalletBoundary } from "@/components/WalletBoundary";
+import { WalletDialog } from "@/components/WalletDialog";
 import { fmtCRO, fmtDate, shortAddr } from "@/lib/api";
-import { authenticate, claimAll, clearSession, getBridge, getWalletPrizes, loadSession, refreshStake, subscribeBridge, type WalletSession } from "@/lib/wallet";
+import { authenticate, claimAll, clearSession, connectExtension, getWalletPrizes, loadSession, refreshStake, type WalletKind, type WalletSession } from "@/lib/wallet";
+import type { PhoneApp } from "@/lib/walletconnect";
 import { cn } from "@/lib/utils";
-
-// Load the browser globals first, then the wallet libraries that depend on them at load time.
-const WalletKit = lazy(() => import("@/lib/wallets/polyfill").then(() => import("@/components/WalletKit")));
 
 export const Route = createFileRoute("/prizes")({
   head: () => ({
@@ -33,9 +31,10 @@ function Prizes() {
   const [lookup, setLookup] = useState("");
   const [addr, setAddr] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [waiting, setWaiting] = useState<PhoneApp | null>(null);
+  const [qrUri, setQrUri] = useState<string | null>(null);
   const qc = useQueryClient();
-  const bridge = useSyncExternalStore(subscribeBridge, getBridge, () => null);
-  const wantAuth = useRef(false);
   useEffect(() => { const s = loadSession(); if (s) { setSession(s); setAddr(s.address); } }, []);
 
   const q = useQuery({ queryKey: ["walletPrizes", addr], enabled: VALID.test(addr), queryFn: () => getWalletPrizes(addr) });
@@ -44,25 +43,32 @@ function Prizes() {
     setBusy(name);
     try { await fn(); } catch (e) { toast.error((e as Error).message); } finally { setBusy(null); }
   };
-  // After the user picks a wallet in the popup, ask it to sign the sign-in message.
-  useEffect(() => {
-    if (!wantAuth.current || !bridge?.address || bridge.status !== "Connected") return;
-    wantAuth.current = false;
-    const a = bridge.address;
-    run("connect", async () => { const s = await authenticate(a); setSession(s); setAddr(s.address); toast.success("Wallet connected"); });
-  }, [bridge?.address, bridge?.status]);
-  const connect = () => {
-    if (!bridge) return void toast.error("Wallet options are still loading, please try again.");
-    if (bridge.address && bridge.status === "Connected") {
-      const a = bridge.address;
-      return void run("connect", async () => { const s = await authenticate(a); setSession(s); setAddr(s.address); toast.success("Wallet connected"); });
-    }
-    wantAuth.current = true;
-    bridge.openView();
+  const signIn = async (kind: WalletKind, a: string) => {
+    const s = await authenticate(kind, a); setSession(s); setAddr(s.address); toast.success("Wallet connected");
   };
-  const disconnect = () => { clearSession(); setSession(null); setAddr(""); bridge?.disconnect().catch(() => {}); };
+  const onExtension = (k: WalletKind) => {
+    setOpen(false);
+    run("connect", async () => signIn(k, await connectExtension(k)));
+  };
+  const onPhoneApp = (app: PhoneApp) => {
+    setWaiting(app); setQrUri(null);
+    run("connect", async () => {
+      try {
+        const wc = await import("@/lib/walletconnect");
+        wc.setWcApp(app);
+        const a = await wc.connectWc((u) => {
+          setQrUri(u);
+          if (wc.isMobileDevice()) window.location.href = wc.walletDeepLink(app, u);
+        });
+        setOpen(false);
+        await signIn("wc", a);
+      } finally { setWaiting(null); setQrUri(null); }
+    });
+  };
+  const connect = () => { setWaiting(null); setQrUri(null); setOpen(true); };
+  const disconnect = () => { clearSession(); setSession(null); setAddr(""); };
   const claim = () => run("claim", async () => {
-    const r = await claimAll(session!.address);
+    const r = await claimAll(session!);
     toast.success(`Claimed ${r.claimedCount} prize(s) — ${fmtCRO(r.totalAmount ?? 0)}. Payment is sent in the next payout run.`);
     qc.invalidateQueries({ queryKey: ["walletPrizes"] });
   });
@@ -71,7 +77,7 @@ function Prizes() {
 
   return (
     <>
-      <ClientOnly fallback={null}><WalletBoundary><Suspense fallback={null}><WalletKit /></Suspense></WalletBoundary></ClientOnly>
+      <WalletDialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setWaiting(null); }} onExtension={onExtension} onPhoneApp={onPhoneApp} qrUri={qrUri} waiting={waiting} />
       <PageHeader title="My Prizes" subtitle="Connect your wallet to see and claim your winnings" />
       <div className="mx-auto max-w-3xl space-y-6 px-4 pb-16">
         {session ? (
@@ -85,7 +91,7 @@ function Prizes() {
                 </div>
               </div>
               <div className="flex gap-2">
-                <button disabled={!!busy} onClick={() => run("refresh", async () => setSession(await refreshStake(session.address)))} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm">
+                <button disabled={!!busy} onClick={() => run("refresh", async () => setSession(await refreshStake(session)))} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm">
                   <RefreshCw className={cn("h-4 w-4", busy === "refresh" && "animate-spin")} /> Refresh stake
                 </button>
                 <button onClick={disconnect} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm"><LogOut className="h-4 w-4" /> Disconnect</button>
