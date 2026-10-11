@@ -73,7 +73,18 @@ async function sign(kind: WalletKind, address: string, message: string) {
   else {
     const p = provider(kind);
     if (!enabled.has(kind)) { await timeout(p.enable(CHAIN_ID), 60000); enabled.add(kind); }
-    s = await p.signArbitrary(CHAIN_ID, address, message);
+    const amino = (p as unknown as { signAmino?: (c: string, s: string, d: unknown, o?: unknown) => Promise<{ signature: Sig }> }).signAmino;
+    if (kind === "leap" && amino) {
+      // The Crypto.com Onchain extension shows signArbitrary as an empty, unconfirmable screen.
+      // Send the same ADR-36 sign-in document as a regular signing request instead — identical signature.
+      const doc = {
+        chain_id: "", account_number: "0", sequence: "0",
+        fee: { gas: "0", amount: [] },
+        msgs: [{ type: "sign/MsgSignData", value: { signer: address, data: btoa(String.fromCharCode(...new TextEncoder().encode(message))) } }],
+        memo: "",
+      };
+      s = (await amino.call(p, CHAIN_ID, address, doc, { preferNoSetFee: true, preferNoSetMemo: true, disableBalanceCheck: true })).signature;
+    } else s = await p.signArbitrary(CHAIN_ID, address, message);
   }
   return { address, message, signature: s.signature, pubKey: s.pub_key };
 }
