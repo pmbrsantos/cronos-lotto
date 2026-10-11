@@ -124,6 +124,20 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+  useEffect(() => {
+    let sub: { unsubscribe: () => void } | undefined;
+    void Promise.all([import("@/integrations/supabase/client"), import("@/lib/admin")]).then(([{ supabase }, { POST_LOGIN_KEY }]) => {
+      const go = (hasSession: boolean) => {
+        const to = sessionStorage.getItem(POST_LOGIN_KEY);
+        if (!hasSession || to !== "/admin") return;
+        sessionStorage.removeItem(POST_LOGIN_KEY);
+        if (window.location.pathname !== to) void router.navigate({ to, replace: true });
+      };
+      sub = supabase.auth.onAuthStateChange((_e, s) => go(!!s)).data.subscription;
+    });
+    return () => sub?.unsubscribe();
+  }, [router]);
 
   return (
     <QueryClientProvider client={queryClient}>

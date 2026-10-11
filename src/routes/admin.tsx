@@ -35,9 +35,11 @@ function AdminLayout() {
   const [session, setSession] = useState<string | null | undefined>(undefined);
   const qc = useQueryClient();
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session?.user.id ?? null));
+    // Session id is part of every admin query key, so switching accounts refetches on its own;
+    // removing active queries here left the "me" check pending forever after the Google return.
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT") { setSession(s?.user.id ?? null); qc.removeQueries({ queryKey: ["admin"] }); }
+      setSession(s?.user.id ?? null);
+      if (event === "SIGNED_OUT") qc.clear();
     });
     return () => data.subscription.unsubscribe();
   }, [qc]);
