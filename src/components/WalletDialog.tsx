@@ -65,6 +65,11 @@ export function WalletDialog({ open, onOpenChange, onExtension, onPhoneApp, qrUr
                 {k === "leap" ? "Crypto.com Onchain Extension" : "Keplr"}
               </button>
             ))}
+            {exts.includes("leap") && (
+              <p className="text-xs text-muted-foreground">
+                Crypto.com Onchain Extension signs in with a sign-in proof shaped like a transfer to your own wallet. It is never sent to the network, so no CRO moves and no fee is charged.
+              </p>
+            )}
             <button className={btn} onClick={() => onPhoneApp("ult")}>
               <img src={ultLogo.url} alt="" className="h-8 w-8 shrink-0 rounded-md" /> Ult App {mobile ? "" : "(scan QR)"}
             </button>
