@@ -6,6 +6,7 @@ import { secp256k1 } from "@noble/curves/secp256k1";
 import { sha256 } from "@noble/hashes/sha256";
 import { ripemd160 } from "@noble/hashes/ripemd160";
 import { base64, bech32 } from "@scure/base";
+import { MSG_SEND, PROOF_TIMEOUT_HEIGHT, readFields, signDocBytes, str } from "./proto";
 
 const utf8 = (s: string) => new TextEncoder().encode(s);
 
@@ -68,6 +69,31 @@ export function verifyAminoProof(prefix: string, signer: string, message: string
     if (v.from_address !== signer || v.to_address !== signer) return false;
     if (!Array.isArray(v.amount) || v.amount.length !== 1 || v.amount[0]?.denom !== "basecro" || v.amount[0]?.amount !== "1") return false;
     return verifySig(doc, pub, sigB64);
+  } catch {
+    return false;
+  }
+}
+
+/** "Direct" sign-in proof: same content as the amino proof, plus timeout_height 1 so the chain rejects it. */
+export function verifyDirectProof(prefix: string, signer: string, message: string, pubKeyB64: string, sigB64: string,
+  bodyB64: string, authInfoB64: string, accountNumber: string): boolean {
+  try {
+    const pub = base64.decode(pubKeyB64);
+    if (addressOf(prefix, pub) !== signer) return false;
+    const body = base64.decode(bodyB64), authInfo = base64.decode(authInfoB64);
+    const f = readFields(body);
+    if (f.some((x) => x.n !== 1 && x.n !== 2 && x.n !== 3)) return false;
+    const msgsF = f.filter((x) => x.n === 1), memoF = f.filter((x) => x.n === 2), toF = f.filter((x) => x.n === 3);
+    if (msgsF.length !== 1 || memoF.length !== 1 || toF.length !== 1) return false;
+    if (str(memoF[0]) !== message || toF[0]!.int !== PROOF_TIMEOUT_HEIGHT) return false;
+    const a = readFields(msgsF[0]!.bytes!);
+    if (a.length !== 2 || str(a.find((x) => x.n === 1)) !== MSG_SEND) return false;
+    const s = readFields(a.find((x) => x.n === 2)!.bytes!);
+    if (s.length !== 3 || str(s.find((x) => x.n === 1)) !== signer || str(s.find((x) => x.n === 2)) !== signer) return false;
+    const c = readFields(s.find((x) => x.n === 3)!.bytes!);
+    if (c.length !== 2 || str(c.find((x) => x.n === 1)) !== "basecro" || str(c.find((x) => x.n === 2)) !== "1") return false;
+    const doc = signDocBytes(body, authInfo, PROOF_CHAIN_ID, BigInt(accountNumber || "0"));
+    return secp256k1.verify(base64.decode(sigB64).slice(0, 64), sha256(doc), pub, { lowS: false });
   } catch {
     return false;
   }
