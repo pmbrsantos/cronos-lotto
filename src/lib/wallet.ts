@@ -14,20 +14,24 @@ type Injected = {
 };
 export type WalletKind = "keplr" | "leap" | "wc";
 
+type Win = { keplr?: Injected; leap?: Injected; cdc_wallet?: { cosmos?: Injected } };
+// Crypto.com Onchain extension: its own provider (what the old site's wallet library used),
+// falling back to the Leap-compatible one on older versions.
+const cdc = (w: Win) => w.cdc_wallet?.cosmos ?? w.leap;
+
 export function availableExtensions(): WalletKind[] {
   if (typeof window === "undefined") return [];
-  const w = window as unknown as { keplr?: Injected; leap?: Injected };
+  const w = window as unknown as Win;
   const l: WalletKind[] = [];
-  if (w.leap) l.push("leap"); // Crypto.com Onchain extension
+  if (cdc(w)) l.push("leap"); // Crypto.com Onchain extension
   if (w.keplr) l.push("keplr");
   return l;
 }
 function provider(kind: WalletKind): Injected {
-  const w = window as unknown as { keplr?: Injected; leap?: Injected };
-  const p = kind === "leap" ? w.leap : w.keplr;
+  const w = window as unknown as Win;
+  const p = kind === "leap" ? cdc(w) : w.keplr;
   if (!p) throw new Error(`${kind === "leap" ? "Crypto.com Onchain" : "Keplr"} extension not found in this browser.`);
-  // Same sign options the original site's wallet library set: without disableBalanceCheck the
-  // Crypto.com Onchain extension greys out Confirm on the sign-in request.
+  // Same sign options the original site's wallet library set.
   try {
     (p as unknown as { defaultOptions: unknown }).defaultOptions = {
       sign: { preferNoSetFee: true, preferNoSetMemo: true, disableBalanceCheck: true },
@@ -73,18 +77,12 @@ async function sign(kind: WalletKind, address: string, message: string) {
   else {
     const p = provider(kind);
     if (!enabled.has(kind)) { await timeout(p.enable(CHAIN_ID), 60000); enabled.add(kind); }
-    const amino = (p as unknown as { signAmino?: (c: string, s: string, d: unknown, o?: unknown) => Promise<{ signature: Sig }> }).signAmino;
-    if (kind === "leap" && amino) {
-      // The Crypto.com Onchain extension shows signArbitrary as an empty, unconfirmable screen.
-      // Send the same ADR-36 sign-in document as a regular signing request instead — identical signature.
-      const doc = {
-        chain_id: "", account_number: "0", sequence: "0",
-        fee: { gas: "0", amount: [] },
-        msgs: [{ type: "sign/MsgSignData", value: { signer: address, data: btoa(String.fromCharCode(...new TextEncoder().encode(message))) } }],
-        memo: "",
-      };
-      s = (await amino.call(p, CHAIN_ID, address, doc, { preferNoSetFee: true, preferNoSetMemo: true, disableBalanceCheck: true })).signature;
-    } else s = await p.signArbitrary(CHAIN_ID, address, message);
+    try {
+      s = await p.signArbitrary(CHAIN_ID, address, message);
+    } catch (e) {
+      const m = e instanceof Error ? e.message : String(e);
+      throw new Error(`The wallet didn't sign: ${m || "request rejected or closed"}`);
+    }
   }
   return { address, message, signature: s.signature, pubKey: s.pub_key };
 }
