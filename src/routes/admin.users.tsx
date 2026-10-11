@@ -33,9 +33,8 @@ function Users() {
       <AdminTitle title="Admin Users" actions={<Btn tone="gold" onClick={() => setOpen(!open)}><Plus className="h-4 w-4" /> Add User</Btn>} />
       {open && (
         <form onSubmit={add} className="mb-6 grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2">
-          <input name="email" type="email" required placeholder="Email" className={input} />
+          <input name="email" type="email" required placeholder="Google email address" className={input} />
           <input name="name" placeholder="Name" className={input} />
-          <input name="password" type="password" required minLength={8} placeholder="Password" autoComplete="new-password" className={input} />
           <input name="walletAddress" placeholder="Wallet (optional)" className={input} />
           <select name="role" className={input} defaultValue="ADMIN"><option>ADMIN</option><option>SUPER_ADMIN</option></select>
           <div><Btn tone="gold">Save</Btn></div>

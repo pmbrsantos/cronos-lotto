@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { LayoutDashboard, Users, Dices, Ticket, Trophy, UserCog, Settings, Clock, LogOut, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { login, logout, me, needsSetup, setupFirstAdmin } from "@/lib/admin";
+import { loginWithGoogle, logout, me, needsSetup, setupFirstAdmin } from "@/lib/admin";
 import { Loading } from "@/components/lotto";
 
 export const Route = createFileRoute("/admin")({
@@ -46,7 +46,7 @@ function AdminLayout() {
   if (session === undefined || (session && user.isLoading)) return <Loading />;
   if (!session || user.error) return <LoginForm />;
   const u = user.data?.user ?? {};
-  if (!u.isAdmin) return <Centered><p className="mb-4">This account doesn't have admin access.</p><button className="underline" onClick={logout}>Sign out</button></Centered>;
+  if (!u.isAdmin) return <NoAccess email={u.email} />;
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 md:flex-row">
@@ -77,34 +77,46 @@ function Centered({ children }: { children: React.ReactNode }) {
   return <div className="mx-auto max-w-sm px-4 py-20 text-center">{children}</div>;
 }
 
-function LoginForm() {
+function NoAccess({ email }: { email?: string }) {
   const setup = useQuery({ queryKey: ["admin-setup"], queryFn: needsSetup, retry: false });
+  const qc = useQueryClient();
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const first = setup.data === true;
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const email = String(f.get("email")), password = String(f.get("password"));
-    setBusy(true); setErr(null);
-    try {
-      if (first) await setupFirstAdmin({ email, password, name: String(f.get("name") ?? "") });
-      await login(email, password);
-    } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
-  }
   if (setup.isLoading) return <Loading />;
+  async function claim() {
+    setBusy(true); setErr(null);
+    try { await setupFirstAdmin({}); await qc.invalidateQueries({ queryKey: ["admin"] }); }
+    catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+  }
+  return (
+    <Centered>
+      {setup.data ? (
+        <>
+          <p className="mb-2 font-semibold">No admin exists yet.</p>
+          <p className="mb-4 text-sm text-muted-foreground">Make {email} the main admin?</p>
+          <button disabled={busy} onClick={claim} className="bg-gold mb-4 w-full rounded-lg py-2 font-semibold text-primary-foreground disabled:opacity-60">{busy ? "Please wait…" : "Make me the main admin"}</button>
+        </>
+      ) : <p className="mb-4">{email} doesn't have admin access.</p>}
+      {err && <p className="mb-3 text-sm text-destructive">{err}</p>}
+      <button className="underline" onClick={logout}>Sign out</button>
+    </Centered>
+  );
+}
+
+function LoginForm() {
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function go() {
+    setBusy(true); setErr(null);
+    try { await loginWithGoogle(); } catch (x) { setErr((x as Error).message); setBusy(false); }
+  }
   return (
     <div className="mx-auto max-w-sm px-4 py-16">
-      <div className="rounded-xl border bg-card p-6">
-        <div className="mb-2 flex items-center gap-2 text-lg font-bold"><Lock className="h-5 w-5 text-primary" /> {first ? "Create the first admin" : "Admin sign in"}</div>
-        {first && <p className="mb-4 text-sm text-muted-foreground">No admin exists yet. The account you create here becomes the main admin.</p>}
-        <form onSubmit={submit} className="space-y-3">
-          {first && <input name="name" placeholder="Name" className="w-full rounded-lg border bg-background px-3 py-2" />}
-          <input name="email" type="email" required placeholder="Email" autoComplete="email" className="w-full rounded-lg border bg-background px-3 py-2" />
-          <input name="password" type="password" required minLength={8} placeholder="Password" autoComplete={first ? "new-password" : "current-password"} className="w-full rounded-lg border bg-background px-3 py-2" />
-          {err && <p className="text-sm text-destructive">{err}</p>}
-          <button disabled={busy} className="bg-gold w-full rounded-lg py-2 font-semibold text-primary-foreground disabled:opacity-60">{busy ? "Please wait…" : first ? "Create admin" : "Sign in"}</button>
-        </form>
+      <div className="rounded-xl border bg-card p-6 text-center">
+        <div className="mb-2 flex items-center justify-center gap-2 text-lg font-bold"><Lock className="h-5 w-5 text-primary" /> Admin sign in</div>
+        <p className="mb-5 text-sm text-muted-foreground">Sign in with the Google account an admin added for you.</p>
+        <button disabled={busy} onClick={go} className="bg-gold w-full rounded-lg py-2 font-semibold text-primary-foreground disabled:opacity-60">{busy ? "Please wait…" : "Sign in with Google"}</button>
+        {err && <p className="mt-3 text-sm text-destructive">{err}</p>}
       </div>
     </div>
   );

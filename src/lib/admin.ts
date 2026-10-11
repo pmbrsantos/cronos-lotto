@@ -1,5 +1,6 @@
 // Admin client for the built-in CRO Lotto server. Admins sign in with Lovable Cloud; the session token is sent as a bearer header.
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable";
 
 export const ORIGIN = "/api/public/lotto";
 
@@ -41,12 +42,12 @@ export function pickList(r: any): any[] {
 export const toNums = (v: unknown): number[] =>
   Array.isArray(v) ? v.map(Number) : typeof v === "string" ? v.split(/[,\s-]+/).filter(Boolean).map(Number) : [];
 
-export async function login(email: string, password: string) {
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw new Error(error.message);
+export async function loginWithGoogle() {
+  const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/admin" });
+  if (r.error) throw r.error instanceof Error ? r.error : new Error(String(r.error));
 }
 export const logout = () => supabase.auth.signOut();
 export const me = () => adminFetch<{ user: any }>("/auth/me");
 export const needsSetup = () => adminFetch<{ needsSetup: boolean }>("/auth/setup").then((r) => r.needsSetup);
-export const setupFirstAdmin = (body: { email: string; password: string; name?: string }) =>
+export const setupFirstAdmin = (body: { name?: string }) =>
   adminFetch("/auth/setup", { method: "POST", body });

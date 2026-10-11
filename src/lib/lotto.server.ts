@@ -294,13 +294,11 @@ export async function handle(r: Req): Promise<Res> {
     return ok({ needsSetup: !count });
   }
   if (POST && m("/auth/setup")) {
+    const me = await adminUser(r.headers);
+    if (!me) return err(401, "Please sign in with Google first");
     const { count } = await db.from("user_roles").select("id", { count: "exact", head: true });
     if (count) return err(403, "An admin already exists");
-    const { email, password, name } = r.body ?? {};
-    if (!email || !password || String(password).length < 8) return err(400, "Email and a password of at least 8 characters are required");
-    const { data, error } = await supabaseAdmin.auth.admin.createUser({ email, password, email_confirm: true });
-    if (error) return err(400, error.message);
-    await q(db.from("user_roles").insert({ user_id: data.user.id, role: "SUPER_ADMIN", name: name || null }));
+    await q(db.from("user_roles").insert({ user_id: me.user.id, role: "SUPER_ADMIN", name: r.body?.name || null }));
     return ok({ success: true });
   }
 
@@ -366,10 +364,24 @@ export async function handle(r: Req): Promise<Res> {
   }
   if (POST && m("/api/admin/users")) {
     if (a.role.role !== "SUPER_ADMIN") return err(403, "Only a super admin can add admins");
-    const { email, password, name, walletAddress, role } = r.body ?? {};
-    const { data, error } = await supabaseAdmin.auth.admin.createUser({ email, password, email_confirm: true });
-    if (error) return err(400, error.message);
-    await q(db.from("user_roles").insert({ user_id: data.user.id, name: name || null, wallet_address: walletAddress || null, role: role === "SUPER_ADMIN" ? "SUPER_ADMIN" : "ADMIN" }));
+    const { name, walletAddress, role } = r.body ?? {};
+    const email = String(r.body?.email ?? "").trim().toLowerCase();
+    if (!email.includes("@")) return err(400, "A Google email address is required");
+    // Pre-register the email; signing in with Google on the same address links to this account.
+    let userId: string | undefined;
+    const { data, error } = await supabaseAdmin.auth.admin.createUser({ email, email_confirm: true });
+    if (data?.user) userId = data.user.id;
+    else {
+      for (let page = 1; !userId && page <= 20; page++) {
+        const { data: l } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 200 });
+        userId = l?.users.find((u) => u.email?.toLowerCase() === email)?.id;
+        if (!l || l.users.length < 200) break;
+      }
+      if (!userId) return err(400, error?.message ?? "Couldn't add this email");
+    }
+    const { count: dup } = await db.from("user_roles").select("id", { count: "exact", head: true }).eq("user_id", userId);
+    if (dup) return err(400, "This email is already an admin");
+    await q(db.from("user_roles").insert({ user_id: userId, name: name || null, wallet_address: walletAddress || null, role: role === "SUPER_ADMIN" ? "SUPER_ADMIN" : "ADMIN" }));
     return ok({ success: true });
   }
   if (method === "DELETE" && (p = m("/api/admin/users/:id"))) {

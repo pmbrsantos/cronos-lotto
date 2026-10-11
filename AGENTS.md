@@ -14,3 +14,5 @@
 - Wallets connect without cosmos-kit, mirroring the staking dashboard project: extensions via injected `window.keplr`/`window.leap` signArbitrary, phones via WalletConnect sign-client with an ADR-36 doc over `cosmos_signAmino` and direct app deep links — cosmos-kit's adapters stalled on the Crypto.com extension and phone apps.
 - Desktop sign-in/claim use server-issued one-time challenges; Keplr signs them with signArbitrary, the Crypto.com Onchain extension signs an amino self-send proof (memo = challenge, account/sequence 0, never broadcast) — that extension can't confirm plain-message signing on Ledger, and amino is the only format Ledger accepts.
 - WalletConnect needs Node built-in shims (buffer, events) via the resolveId plugin in vite.config.ts, plus `src/lib/wallets/polyfill.ts` loaded before sign-client and listed in package.json `sideEffects` — the production build otherwise stubs them out.
+
+- Admin access uses Google sign-in only; admins are pre-registered by email (auth user without password) plus a user_roles row, and the first signed-in Google account can claim SUPER_ADMIN when no admins exist — avoids password management.
