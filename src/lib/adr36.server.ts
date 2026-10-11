@@ -98,3 +98,23 @@ export function verifyDirectProof(prefix: string, signer: string, message: strin
     return false;
   }
 }
+
+/** Ledger fallback: a "direct" request the extension signed as amino instead. Same proof content. */
+export function verifyDirectAsAmino(prefix: string, signer: string, message: string, pubKeyB64: string, sigB64: string,
+  accountNumber: string, sequence: string): boolean {
+  try {
+    const pub = base64.decode(pubKeyB64);
+    if (addressOf(prefix, pub) !== signer) return false;
+    const msgs = [{ type: "cosmos-sdk/MsgSend", value: { from_address: signer, to_address: signer, amount: [{ denom: "basecro", amount: "1" }] } }];
+    const fee = { amount: [{ denom: "basecro", amount: "5000" }], gas: "200000" };
+    for (const [a, s] of [[accountNumber, sequence], ["0", "0"]]) {
+      for (const extra of [{}, { timeout_height: "1" }]) {
+        const doc = { account_number: a, chain_id: PROOF_CHAIN_ID, fee, memo: message, msgs, sequence: s, ...extra };
+        if (verifySig(doc, pub, sigB64)) return true;
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}

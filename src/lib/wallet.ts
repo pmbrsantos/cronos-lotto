@@ -99,7 +99,13 @@ async function sign(kind: WalletKind, address: string, purpose: "login" | "claim
     if (!enabled.has(kind)) { await timeout(p.enable(CHAIN_ID), 60000); enabled.add(kind); }
     let format = "message";
     try {
-      if (kind === "leap" && p.signDirect) {
+      if (kind === "leap" && p.signAmino) {
+        // Amino first: Ledger devices can only sign this format.
+        format = "amino";
+        const r = await p.signAmino(CHAIN_ID, address, proofDoc(address, message), { preferNoSetFee: true, preferNoSetMemo: true, disableBalanceCheck: true });
+        s = r.signature;
+        extra = { scheme: "amino-proof", signed: r.signed };
+      } else if (kind === "leap" && p.signDirect) {
         // Same "direct" signing the staking dashboard uses, with real account details.
         // timeout_height 1 means the network can never accept it.
         format = "direct";
@@ -118,11 +124,6 @@ async function sign(kind: WalletKind, address: string, purpose: "login" | "claim
           bodyBytes: base64.encode(toBytes(r.signed?.bodyBytes) ?? bodyBytes),
           authInfoBytes: base64.encode(toBytes(r.signed?.authInfoBytes) ?? authInfoBytes),
         };
-      } else if (kind === "leap" && p.signAmino) {
-        format = "amino";
-        const r = await p.signAmino(CHAIN_ID, address, proofDoc(address, message), { preferNoSetFee: true, preferNoSetMemo: true, disableBalanceCheck: true });
-        s = r.signature;
-        extra = { scheme: "amino-proof", signed: r.signed };
       } else {
         s = await p.signArbitrary(CHAIN_ID, address, message);
       }

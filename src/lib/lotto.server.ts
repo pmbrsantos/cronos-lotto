@@ -173,11 +173,12 @@ async function checkSigned(address: string, purpose: "login" | "claim", b: any):
   if (c.address !== address || c.purpose !== purpose || c.message !== message) return err(401, "Signature doesn't match this request");
   const valid = scheme === "direct-proof"
     ? typeof bodyBytes === "string" && typeof authInfoBytes === "string" &&
-      verifyDirectProof("cro", address, message, pubKey.value, signature, bodyBytes, authInfoBytes, c.account_number ?? "0")
+      (verifyDirectProof("cro", address, message, pubKey.value, signature, bodyBytes, authInfoBytes, c.account_number ?? "0") ||
+        verifyDirectAsAmino("cro", address, message, pubKey.value, signature, c.account_number ?? "0", c.sequence ?? "0"))
     : scheme === "amino-proof"
     ? verifyAminoProof("cro", address, message, pubKey.value, signature, signed)
     : verifyAdr36("cro", address, message, pubKey.value, signature);
-  if (!valid) return err(401, "Invalid signature");
+  if (!valid) return err(401, `Invalid signature (checked: ${scheme || "message"} signing)`);
   const used = await q(db.from("wallet_challenges").update({ used_at: new Date().toISOString() })
     .eq("nonce", c.nonce).is("used_at", null).gt("expires_at", new Date().toISOString()).select("nonce"));
   if (!used.length) return err(401, "Sign-in code already used, please try again");
