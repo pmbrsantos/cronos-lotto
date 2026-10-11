@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import ultLogo from "@/assets/onchain-ult.webp.asset.json";
+import ultLogo from "@/assets/wallets/ult-app.png.asset.json";
+import onchainLogo from "@/assets/wallets/onchain.png.asset.json";
+import keplrLogo from "@/assets/wallets/keplr.png.asset.json";
 import { availableExtensions, type WalletKind } from "@/lib/wallet";
 import type { PhoneApp } from "@/lib/walletconnect";
 
@@ -59,15 +61,15 @@ export function WalletDialog({ open, onOpenChange, onExtension, onPhoneApp, qrUr
           <div className="space-y-3">
             {exts.map((k) => (
               <button key={k} className={btn} onClick={() => onExtension(k)}>
-                {k === "leap" ? <img src={ultLogo.url} alt="" className="h-8 w-8 rounded-md" /> : <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary font-bold text-primary-foreground">K</span>}
+                <img src={k === "leap" ? onchainLogo.url : keplrLogo.url} alt="" className="h-8 w-8 shrink-0 rounded-md" />
                 {k === "leap" ? "Crypto.com Onchain Extension" : "Keplr"}
               </button>
             ))}
             <button className={btn} onClick={() => onPhoneApp("ult")}>
-              <img src={ultLogo.url} alt="" className="h-8 w-8 rounded-md" /> Ult App {mobile ? "" : "(scan QR)"}
+              <img src={ultLogo.url} alt="" className="h-8 w-8 shrink-0 rounded-md" /> Ult App {mobile ? "" : "(scan QR)"}
             </button>
             <button className={btn} onClick={() => onPhoneApp("keplr")}>
-              <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary font-bold text-primary-foreground">K</span> Keplr Mobile {mobile ? "" : "(scan QR)"}
+              <img src={keplrLogo.url} alt="" className="h-8 w-8 shrink-0 rounded-md" /> Keplr Mobile {mobile ? "" : "(scan QR)"}
             </button>
             {!mobile && !exts.length && <p className="text-xs text-muted-foreground">No wallet extension found in this browser — use your phone instead.</p>}
           </div>
