@@ -9,9 +9,11 @@ const CHAIN_ID = "crypto-org-chain-mainnet-1";
 type Sig = { signature: string; pub_key: { type: string; value: string } };
 type Injected = {
   enable: (chainId: string) => Promise<void>;
-  getKey: (chainId: string) => Promise<{ bech32Address: string }>;
+  getKey: (chainId: string) => Promise<{ bech32Address: string; pubKey?: unknown }>;
   signArbitrary: (chainId: string, signer: string, data: string) => Promise<Sig>;
   signAmino?: (chainId: string, signer: string, doc: unknown, opts?: unknown) => Promise<{ signed: unknown; signature: Sig }>;
+  signDirect?: (chainId: string, signer: string, doc: unknown, opts?: unknown) =>
+    Promise<{ signed?: { bodyBytes?: unknown; authInfoBytes?: unknown }; signature: Sig }>;
 };
 export type WalletKind = "keplr" | "leap" | "wc";
 
@@ -84,16 +86,40 @@ const proofDoc = (address: string, memo: string) => ({
   memo,
 });
 
+const toBytes = (x: unknown): Uint8Array | null =>
+  x instanceof Uint8Array ? x : x && typeof x === "object" ? Uint8Array.from(Object.values(x as Record<string, number>)) : null;
+
 async function sign(kind: WalletKind, address: string, purpose: "login" | "claim") {
-  const { nonce, message } = await post("/wallet/challenge", { address, purpose });
+  const { nonce, message, accountNumber, sequence } = await post("/wallet/challenge", { address, purpose });
   let s: Sig;
   let extra: Record<string, unknown> = {};
   if (kind === "wc") s = await (await import("./walletconnect")).signArbitraryWc(address, message);
   else {
     const p = provider(kind);
     if (!enabled.has(kind)) { await timeout(p.enable(CHAIN_ID), 60000); enabled.add(kind); }
+    let format = "message";
     try {
-      if (kind === "leap" && p.signAmino) {
+      if (kind === "leap" && p.signDirect) {
+        // Same "direct" signing the staking dashboard uses, with real account details.
+        // timeout_height 1 means the network can never accept it.
+        format = "direct";
+        const { proofBody, proofAuthInfo } = await import("./proto");
+        const key = await p.getKey(CHAIN_ID);
+        const pub = toBytes(key.pubKey);
+        if (!pub) throw new Error("The wallet didn't share its public key.");
+        const bodyBytes = proofBody(address, message);
+        const authInfoBytes = proofAuthInfo(pub, BigInt(sequence ?? "0"));
+        const r = await p.signDirect(CHAIN_ID, address, { bodyBytes, authInfoBytes, chainId: CHAIN_ID, accountNumber: BigInt(accountNumber ?? "0") },
+          { preferNoSetFee: true, preferNoSetMemo: true, disableBalanceCheck: true });
+        const { base64 } = await import("@scure/base");
+        s = r.signature;
+        extra = {
+          scheme: "direct-proof",
+          bodyBytes: base64.encode(toBytes(r.signed?.bodyBytes) ?? bodyBytes),
+          authInfoBytes: base64.encode(toBytes(r.signed?.authInfoBytes) ?? authInfoBytes),
+        };
+      } else if (kind === "leap" && p.signAmino) {
+        format = "amino";
         const r = await p.signAmino(CHAIN_ID, address, proofDoc(address, message), { preferNoSetFee: true, preferNoSetMemo: true, disableBalanceCheck: true });
         s = r.signature;
         extra = { scheme: "amino-proof", signed: r.signed };
@@ -102,7 +128,7 @@ async function sign(kind: WalletKind, address: string, purpose: "login" | "claim
       }
     } catch (e) {
       const m = e instanceof Error ? e.message : String(e);
-      throw new Error(`The wallet didn't sign: ${m || "request rejected or closed"}`);
+      throw new Error(`The wallet didn't sign: ${m || "request rejected or closed"} (Details: ${format} signing)`);
     }
   }
   return { address, nonce, message, signature: s.signature, pubKey: s.pub_key, ...extra };

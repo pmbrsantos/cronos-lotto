@@ -262,30 +262,36 @@ export type Database = {
       }
       wallet_challenges: {
         Row: {
+          account_number: string | null
           address: string
           created_at: string
           expires_at: string
           message: string
           nonce: string
           purpose: string
+          sequence: string | null
           used_at: string | null
         }
         Insert: {
+          account_number?: string | null
           address: string
           created_at?: string
           expires_at: string
           message: string
           nonce: string
           purpose: string
+          sequence?: string | null
           used_at?: string | null
         }
         Update: {
+          account_number?: string | null
           address?: string
           created_at?: string
           expires_at?: string
           message?: string
           nonce?: string
           purpose?: string
+          sequence?: string | null
           used_at?: string | null
         }
         Relationships: []

@@ -1,0 +1,1 @@
+ALTER TABLE public.wallet_challenges ADD COLUMN account_number text, ADD COLUMN sequence text;
