@@ -11,6 +11,7 @@ type Injected = {
   enable: (chainId: string) => Promise<void>;
   getKey: (chainId: string) => Promise<{ bech32Address: string }>;
   signArbitrary: (chainId: string, signer: string, data: string) => Promise<Sig>;
+  signAmino?: (chainId: string, signer: string, doc: unknown, opts?: unknown) => Promise<{ signed: unknown; signature: Sig }>;
 };
 export type WalletKind = "keplr" | "leap" | "wc";
 
@@ -71,24 +72,44 @@ async function post(path: string, body: unknown) {
   return j;
 }
 
-async function sign(kind: WalletKind, address: string, message: string) {
+// Sign-in proof for the Crypto.com Onchain extension, which can't confirm plain-message signing.
+// A self-send of 1 basecro with the message in the memo; never broadcast, and account/sequence 0
+// guarantee the network would reject it anyway. The server checks this exact shape.
+const proofDoc = (address: string, memo: string) => ({
+  chain_id: CHAIN_ID,
+  account_number: "0",
+  sequence: "0",
+  fee: { amount: [{ denom: "basecro", amount: "5000" }], gas: "200000" },
+  msgs: [{ type: "cosmos-sdk/MsgSend", value: { from_address: address, to_address: address, amount: [{ denom: "basecro", amount: "1" }] } }],
+  memo,
+});
+
+async function sign(kind: WalletKind, address: string, purpose: "login" | "claim") {
+  const { nonce, message } = await post("/wallet/challenge", { address, purpose });
   let s: Sig;
+  let extra: Record<string, unknown> = {};
   if (kind === "wc") s = await (await import("./walletconnect")).signArbitraryWc(address, message);
   else {
     const p = provider(kind);
     if (!enabled.has(kind)) { await timeout(p.enable(CHAIN_ID), 60000); enabled.add(kind); }
     try {
-      s = await p.signArbitrary(CHAIN_ID, address, message);
+      if (kind === "leap" && p.signAmino) {
+        const r = await p.signAmino(CHAIN_ID, address, proofDoc(address, message), { preferNoSetFee: true, preferNoSetMemo: true, disableBalanceCheck: true });
+        s = r.signature;
+        extra = { scheme: "amino-proof", signed: r.signed };
+      } else {
+        s = await p.signArbitrary(CHAIN_ID, address, message);
+      }
     } catch (e) {
       const m = e instanceof Error ? e.message : String(e);
       throw new Error(`The wallet didn't sign: ${m || "request rejected or closed"}`);
     }
   }
-  return { address, message, signature: s.signature, pubKey: s.pub_key };
+  return { address, nonce, message, signature: s.signature, pubKey: s.pub_key, ...extra };
 }
 
 export async function authenticate(kind: WalletKind, address: string): Promise<WalletSession> {
-  const s = await sign(kind, address, `Sign this message to authenticate with CRO Lotto.\n\nWallet: ${address}\nTimestamp: ${Date.now()}`);
+  const s = await sign(kind, address, "login");
   const r = await post("/wallet/authenticate", s);
   const session = { address, kind, stakeAmount: String(r.stakeAmount ?? "0"), isEligible: !!r.isEligible };
   localStorage.setItem(KEY, JSON.stringify(session));
@@ -96,8 +117,8 @@ export async function authenticate(kind: WalletKind, address: string): Promise<W
 }
 
 export async function claimAll(session: WalletSession) {
-  const s = await sign(session.kind ?? "keplr", session.address, `Claim all prizes for wallet ${session.address}\nTimestamp: ${Date.now()}`);
-  return post(`/wallet/claim/${session.address}`, { signature: s.signature, message: s.message, pubKey: s.pubKey });
+  const s = await sign(session.kind ?? "keplr", session.address, "claim");
+  return post(`/wallet/claim/${session.address}`, s);
 }
 
 export async function refreshStake(session: WalletSession): Promise<WalletSession> {
