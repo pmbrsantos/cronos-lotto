@@ -42,9 +42,13 @@ export function pickList(r: any): any[] {
 export const toNums = (v: unknown): number[] =>
   Array.isArray(v) ? v.map(Number) : typeof v === "string" ? v.split(/[,\s-]+/).filter(Boolean).map(Number) : [];
 
+export const POST_LOGIN_KEY = "cro-lotto:post-login";
 export async function loginWithGoogle() {
-  const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/admin" });
-  if (r.error) throw r.error instanceof Error ? r.error : new Error(String(r.error));
+  // Return to the public origin; the root layout forwards to /admin once the session is set.
+  sessionStorage.setItem(POST_LOGIN_KEY, "/admin");
+  const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+  if (r.error) { sessionStorage.removeItem(POST_LOGIN_KEY); throw r.error instanceof Error ? r.error : new Error(String(r.error)); }
+  if (!r.redirected) sessionStorage.removeItem(POST_LOGIN_KEY);
 }
 export const logout = () => supabase.auth.signOut();
 export const me = () => adminFetch<{ user: any }>("/auth/me");
