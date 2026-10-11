@@ -1,6 +1,6 @@
 // CRO Lotto server logic (ported from the original Hono server). Runs on the Worker only.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { verifyAdr36, verifyAminoProof } from "./adr36.server";
+import { verifyAdr36, verifyAminoProof, verifyDirectProof } from "./adr36.server";
 
 type Res = { status: number; body: unknown };
 type Req = { method: string; path: string; query: URLSearchParams; body: any; headers: Headers };
@@ -150,13 +150,31 @@ async function walletByAddress(address: string) {
 }
 
 /** Verifies a wallet signature over a one-time server challenge, then uses the challenge up. */
+/** Account number + sequence from the chain ("0" when the account isn't on chain yet). */
+async function accountInfo(address: string) {
+  try {
+    const s = await settings();
+    const base = (s.chain_rest_url || "https://rest.mainnet.crypto.org").replace(/\/$/, "");
+    const r = await fetch(`${base}/cosmos/auth/v1beta1/accounts/${address}`, { headers: { Accept: "application/json" } });
+    if (r.ok) {
+      const a: any = (await r.json()).account ?? {};
+      const b = a.base_vesting_account?.base_account ?? a.base_account ?? a;
+      if (b.account_number != null) return { accountNumber: String(b.account_number), sequence: String(b.sequence ?? "0") };
+    }
+  } catch { /* fall through */ }
+  return { accountNumber: "0", sequence: "0" };
+}
+
 async function checkSigned(address: string, purpose: "login" | "claim", b: any): Promise<Res | null> {
-  const { nonce, message, signature, pubKey, scheme, signed } = b ?? {};
+  const { nonce, message, signature, pubKey, scheme, signed, bodyBytes, authInfoBytes } = b ?? {};
   if (!nonce || !message || !signature || !pubKey?.value) return err(400, "Signature required");
   const c = await q(db.from("wallet_challenges").select("*").eq("nonce", String(nonce)).maybeSingle());
   if (!c || c.used_at || Date.parse(c.expires_at) <= Date.now()) return err(401, "Sign-in code expired, please try again");
   if (c.address !== address || c.purpose !== purpose || c.message !== message) return err(401, "Signature doesn't match this request");
-  const valid = scheme === "amino-proof"
+  const valid = scheme === "direct-proof"
+    ? typeof bodyBytes === "string" && typeof authInfoBytes === "string" &&
+      verifyDirectProof("cro", address, message, pubKey.value, signature, bodyBytes, authInfoBytes, c.account_number ?? "0")
+    : scheme === "amino-proof"
     ? verifyAminoProof("cro", address, message, pubKey.value, signature, signed)
     : verifyAdr36("cro", address, message, pubKey.value, signature);
   if (!valid) return err(401, "Invalid signature");
@@ -218,8 +236,10 @@ export async function handle(r: Req): Promise<Res> {
     const nonce = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
     const host = (r.headers.get("x-forwarded-host") ?? r.headers.get("host") ?? "cronoslotto.com").split(",")[0]!.trim();
     const message = `CRO Lotto ${purpose === "login" ? "sign-in" : "claim all prizes"} · ${host} · ${address} · code ${nonce}`;
-    await q(db.from("wallet_challenges").insert({ nonce, address, purpose, message, expires_at: new Date(Date.now() + 5 * 60_000).toISOString() }));
-    return ok({ nonce, message });
+    const acct = await accountInfo(address);
+    await q(db.from("wallet_challenges").insert({ nonce, address, purpose, message, account_number: acct.accountNumber, sequence: acct.sequence,
+      expires_at: new Date(Date.now() + 5 * 60_000).toISOString() }));
+    return ok({ nonce, message, ...acct });
   }
   if (POST && m("/wallet/authenticate")) {
     const address = r.body?.address;
