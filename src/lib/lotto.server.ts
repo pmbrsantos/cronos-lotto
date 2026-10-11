@@ -1,6 +1,6 @@
 // CRO Lotto server logic (ported from the original Hono server). Runs on the Worker only.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { verifyAdr36, verifyAminoProof, verifyDirectProof } from "./adr36.server";
+import { verifyAdr36, verifyAminoProof, verifyDirectProof, verifyDirectAsAmino } from "./adr36.server";
 
 type Res = { status: number; body: unknown };
 type Req = { method: string; path: string; query: URLSearchParams; body: any; headers: Headers };
