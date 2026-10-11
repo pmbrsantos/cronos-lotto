@@ -194,20 +194,27 @@ export async function handle(r: Req): Promise<Res> {
     return ok({ prizes: rows.map((x: any) => ({ id: x.id, drawId: x.draw_id, walletAddress: x.wallets?.address, matchCount: x.match_count, amount: String(x.amount), status: x.status, createdAt: x.created_at })) });
   }
   if (GET && (p = m("/wallet/prizes/:address"))) return ok(await walletPrizes(p["address"]!));
+  if (POST && m("/wallet/challenge")) {
+    const { address, purpose } = r.body ?? {};
+    if (typeof address !== "string" || !/^cro1[0-9a-z]{38,58}$/.test(address) || (purpose !== "login" && purpose !== "claim")) return err(400, "Validation failed");
+    const nonce = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+    const host = (r.headers.get("x-forwarded-host") ?? r.headers.get("host") ?? "cronoslotto.com").split(",")[0]!.trim();
+    const message = `CRO Lotto ${purpose === "login" ? "sign-in" : "claim all prizes"} · ${host} · ${address} · code ${nonce}`;
+    await q(db.from("wallet_challenges").insert({ nonce, address, purpose, message, expires_at: new Date(Date.now() + 5 * 60_000).toISOString() }));
+    return ok({ nonce, message });
+  }
   if (POST && m("/wallet/authenticate")) {
-    const { address, message, signature, pubKey } = r.body ?? {};
-    if (!address || !message || !signature || !pubKey?.value) return err(400, "Validation failed");
-    if (!verifyAdr36("cro", address, message, pubKey.value, signature)) return err(401, "Invalid signature");
+    const address = r.body?.address;
+    if (!address) return err(400, "Validation failed");
+    const bad = await checkSigned(address, "login", r.body);
+    if (bad) return bad;
     return ok({ success: true, ...(await refreshWallet(address)) });
   }
   if (POST && (p = m("/wallet/refresh-delegation/:address"))) return ok({ success: true, ...(await refreshWallet(p["address"]!)) });
   if (POST && (p = m("/wallet/claim/:address"))) {
     const address = p["address"]!;
-    const { message, signature, pubKey } = r.body ?? {};
-    if (!message || !signature || !pubKey?.value) return err(400, "Signature required");
-    if (!verifyAdr36("cro", address, message, pubKey.value, signature)) return err(401, "Invalid signature");
-    const ts = Number(/Timestamp: (\d+)/.exec(message)?.[1]);
-    if (!message.includes(address) || !ts || Math.abs(Date.now() - ts) > 15 * 60_000) return err(401, "Signature expired, please try again");
+    const bad = await checkSigned(address, "claim", r.body);
+    if (bad) return bad;
     const w = await walletByAddress(address);
     if (!w) return err(404, "Wallet not found");
     const now = new Date().toISOString();
