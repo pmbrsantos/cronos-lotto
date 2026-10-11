@@ -1,6 +1,6 @@
 // CRO Lotto server logic (ported from the original Hono server). Runs on the Worker only.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { verifyAdr36 } from "./adr36.server";
+import { verifyAdr36, verifyAminoProof } from "./adr36.server";
 
 type Res = { status: number; body: unknown };
 type Req = { method: string; path: string; query: URLSearchParams; body: any; headers: Headers };
@@ -95,6 +95,7 @@ export function syncAllStakes() {
     if (!s.validator_address) throw new Error("Validator address is not set in Settings");
     const dels = await paged<any>(`/cosmos/staking/v1beta1/validators/${s.validator_address}/delegations`, "delegation_responses");
     const snapshot = dels.map((d) => ({ address: d.delegation.delegator_address, amount: num(d.balance.amount) / DECIMALS }));
+    await db.from("wallet_challenges").delete().lt("expires_at", new Date(Date.now() - 86_400_000).toISOString());
     return q(db.rpc("lotto_apply_stakes", { snapshot, full_snapshot: true }));
   });
 }
@@ -146,6 +147,23 @@ function payoutAuthorized(h: Headers) {
 
 async function walletByAddress(address: string) {
   return q(db.from("wallets").select("*").eq("address", address).maybeSingle());
+}
+
+/** Verifies a wallet signature over a one-time server challenge, then uses the challenge up. */
+async function checkSigned(address: string, purpose: "login" | "claim", b: any): Promise<Res | null> {
+  const { nonce, message, signature, pubKey, scheme, signed } = b ?? {};
+  if (!nonce || !message || !signature || !pubKey?.value) return err(400, "Signature required");
+  const c = await q(db.from("wallet_challenges").select("*").eq("nonce", String(nonce)).maybeSingle());
+  if (!c || c.used_at || Date.parse(c.expires_at) <= Date.now()) return err(401, "Sign-in code expired, please try again");
+  if (c.address !== address || c.purpose !== purpose || c.message !== message) return err(401, "Signature doesn't match this request");
+  const valid = scheme === "amino-proof"
+    ? verifyAminoProof("cro", address, message, pubKey.value, signature, signed)
+    : verifyAdr36("cro", address, message, pubKey.value, signature);
+  if (!valid) return err(401, "Invalid signature");
+  const used = await q(db.from("wallet_challenges").update({ used_at: new Date().toISOString() })
+    .eq("nonce", c.nonce).is("used_at", null).gt("expires_at", new Date().toISOString()).select("nonce"));
+  if (!used.length) return err(401, "Sign-in code already used, please try again");
+  return null;
 }
 
 async function refreshWallet(address: string) {
