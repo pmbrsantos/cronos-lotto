@@ -260,6 +260,36 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_challenges: {
+        Row: {
+          address: string
+          created_at: string
+          expires_at: string
+          message: string
+          nonce: string
+          purpose: string
+          used_at: string | null
+        }
+        Insert: {
+          address: string
+          created_at?: string
+          expires_at: string
+          message: string
+          nonce: string
+          purpose: string
+          used_at?: string | null
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          expires_at?: string
+          message?: string
+          nonce?: string
+          purpose?: string
+          used_at?: string | null
+        }
+        Relationships: []
+      }
       wallets: {
         Row: {
           address: string
