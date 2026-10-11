@@ -58,7 +58,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div className="border-t py-5 text-center text-xs text-muted-foreground">
-          © 2026 CRO Lotto · Inspired with love by TedLotto · Built on the Cronos Network · v2.0
+          © 2026 CRO Lotto · Inspired by TedLotto ❤️ · Built on the Cronos Network · v2.0
         </div>
       </footer>
 
