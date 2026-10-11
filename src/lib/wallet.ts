@@ -26,15 +26,28 @@ function provider(kind: WalletKind): Injected {
   const w = window as unknown as { keplr?: Injected; leap?: Injected };
   const p = kind === "leap" ? w.leap : w.keplr;
   if (!p) throw new Error(`${kind === "leap" ? "Crypto.com Onchain" : "Keplr"} extension not found in this browser.`);
+  // Same sign options the original site's wallet library set: without disableBalanceCheck the
+  // Crypto.com Onchain extension greys out Confirm on the sign-in request.
+  try {
+    (p as unknown as { defaultOptions: unknown }).defaultOptions = {
+      sign: { preferNoSetFee: true, preferNoSetMemo: true, disableBalanceCheck: true },
+    };
+  } catch { /* read-only provider */ }
   return p;
 }
 const timeout = <T,>(p: Promise<T>, ms: number) =>
   Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error("The wallet didn't respond. Open its window and try again.")), ms))]);
+const enabled = new Set<WalletKind>();
 
 export async function connectExtension(kind: WalletKind) {
   const p = provider(kind);
   await timeout(p.enable(CHAIN_ID), 60000);
-  return (await timeout(p.getKey(CHAIN_ID), 15000)).bech32Address;
+  enabled.add(kind);
+  const addr = (await timeout(p.getKey(CHAIN_ID), 15000)).bech32Address;
+  // Let the connect popup fully close before the sign popup opens (the extension otherwise
+  // renders the second window without a working Confirm button).
+  await new Promise((r) => setTimeout(r, 600));
+  return addr;
 }
 
 export type WalletSession = { address: string; stakeAmount: string; isEligible: boolean; kind?: WalletKind };
@@ -59,7 +72,7 @@ async function sign(kind: WalletKind, address: string, message: string) {
   if (kind === "wc") s = await (await import("./walletconnect")).signArbitraryWc(address, message);
   else {
     const p = provider(kind);
-    await timeout(p.enable(CHAIN_ID), 60000);
+    if (!enabled.has(kind)) { await timeout(p.enable(CHAIN_ID), 60000); enabled.add(kind); }
     s = await p.signArbitrary(CHAIN_ID, address, message);
   }
   return { address, message, signature: s.signature, pubKey: s.pub_key };
