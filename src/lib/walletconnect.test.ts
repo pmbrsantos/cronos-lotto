@@ -62,7 +62,9 @@ describe("WalletConnect signing", () => {
 
   it("rejects a signed proof sending funds to another address", () => {
     const doc = aminoProofDoc(address, message);
-    doc.msgs[0].value.to_address = "cro1wrongrecipient";
+    const send = doc.msgs[0];
+    if (!send) throw new Error("Test proof is missing its message");
+    send.value.to_address = "cro1wrongrecipient";
     const sig = signatureFor(doc);
     expect(verifyAminoProof("cro", address, message, sig.pub_key.value, sig.signature, doc)).toBe(false);
   });
