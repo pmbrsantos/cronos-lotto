@@ -15,5 +15,6 @@
 - Desktop sign-in/claim use server-issued one-time challenges; Keplr signs them with signArbitrary, the Crypto.com Onchain extension signs an amino self-send proof (memo = challenge, account/sequence 0, never broadcast) — that extension can't confirm plain-message signing on Ledger, and amino is the only format Ledger accepts.
 - WalletConnect needs Node built-in shims (buffer, events) via the resolveId plugin in vite.config.ts, plus `src/lib/wallets/polyfill.ts` loaded before sign-client and listed in package.json `sideEffects` — the production build otherwise stubs them out.
 - WalletConnect metadata uses a dedicated app-brand asset, not a wallet-provider logo, so connection and signing prompts identify this app.
+- Ult App WalletConnect sign-in and claims use the shared amino self-send proof and pass the signed document to the existing strict verifier; Keplr Mobile retains ADR-36 — preserves Ledger compatibility without weakening challenge verification or broadcasting transactions.
 
 - Admin access uses Google sign-in only; admins are pre-registered by email (auth user without password) plus a user_roles row, and the first signed-in Google account can claim SUPER_ADMIN when no admins exist — avoids password management.
