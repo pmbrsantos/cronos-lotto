@@ -1,6 +1,6 @@
 // Browser-only WalletConnect (Reown) bridge for Ult App and Keplr Mobile.
 // Same approach as the staking dashboard: cosmos namespace + cosmos_signAmino, direct app deep links.
-import ultLogo from "@/assets/onchain-ult.webp.asset.json";
+import appLogo from "@/assets/cro-lotto-wallet-logo.png.asset.json";
 
 export const CHAIN_ID = "crypto-org-chain-mainnet-1";
 const PROJECT_ID = "11ff793315398d8bbb56c6e6991f4121";
@@ -24,7 +24,7 @@ async function client() {
           name: "CRO Lotto",
           description: "CRO Lotto — Cronos lottery",
           url: window.location.origin,
-          icons: [new URL(ultLogo.url, window.location.origin).href],
+          icons: [new URL(appLogo.url, window.location.origin).href],
         },
       });
       c.on("session_delete", ({ topic: t }) => { if (t === topic) topic = null; });
