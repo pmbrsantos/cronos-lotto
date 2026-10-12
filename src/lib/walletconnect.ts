@@ -3,7 +3,7 @@
 import ultLogo from "@/assets/onchain-ult.webp.asset.json";
 
 export const CHAIN_ID = "crypto-org-chain-mainnet-1";
-const PROJECT_ID = "2b84ffe3351d1baf2dc450a49b224e74";
+const PROJECT_ID = "11ff793315398d8bbb56c6e6991f4121";
 const WC_CHAIN = `cosmos:${CHAIN_ID}`;
 export type PhoneApp = "ult" | "keplr";
 
