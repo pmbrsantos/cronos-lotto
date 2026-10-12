@@ -1,6 +1,7 @@
 // Browser-only WalletConnect (Reown) bridge for Ult App and Keplr Mobile.
 // Same approach as the staking dashboard: cosmos namespace + cosmos_signAmino, direct app deep links.
 import appLogo from "@/assets/cro-lotto-wallet-logo.png.asset.json";
+import { aminoProofDoc } from "./wallet-proof";
 
 export const CHAIN_ID = "crypto-org-chain-mainnet-1";
 const PROJECT_ID = "11ff793315398d8bbb56c6e6991f4121";
@@ -96,14 +97,17 @@ if (typeof document !== "undefined") {
 
 const toB64 = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 
-/** Plain-message sign-in (ADR-36) — the same signature an extension's signArbitrary produces. */
-export async function signArbitraryWc(address: string, data: string): Promise<Sig> {
+/** Ult uses the Ledger-compatible amino proof; Keplr retains plain-message ADR-36. */
+export async function signWc(address: string, data: string): Promise<{ signature: Sig; scheme?: "amino-proof"; signed?: unknown }> {
   const c = await client();
   await ensureRelay(c);
   if (!topic || !c.session.keys.includes(topic)) {
     if (!(await restore(address))) throw new Error("The wallet session expired. Please disconnect and connect your wallet again.");
   }
-  const signDoc = {
+  const activeTopic = topic;
+  if (!activeTopic) throw new Error("The wallet session expired. Please reconnect your wallet.");
+  const isUlt = localStorage.getItem(APP_KEY) === "ult";
+  const signDoc = isUlt ? aminoProofDoc(address, data) : {
     chain_id: "", account_number: "0", sequence: "0",
     fee: { gas: "0", amount: [] },
     msgs: [{ type: "sign/MsgSignData", value: { signer: address, data: toB64(data) } }],
@@ -112,7 +116,15 @@ export async function signArbitraryWc(address: string, data: string): Promise<Si
   let fired = false;
   const sent = () => { if (fired) return; fired = true; c.core.relayer.off("relayer_publish", sent); openWalletApp(); };
   c.core.relayer.on("relayer_publish", sent);
-  setTimeout(sent, 3500);
-  const res = await c.request<{ signature: Sig }>({ topic: topic!, chainId: WC_CHAIN, request: { method: "cosmos_signAmino", params: { signerAddress: address, signDoc } } });
-  return res.signature;
+  const timer = setTimeout(sent, 3500);
+  try {
+    const res = await c.request<{ signature: Sig; signed?: unknown }>({ topic: activeTopic, chainId: WC_CHAIN, request: { method: "cosmos_signAmino", params: { signerAddress: address, signDoc } } });
+    if (!res.signature?.signature || !res.signature.pub_key?.value) throw new Error("The wallet didn't return a complete signature. Please try again.");
+    return isUlt
+      ? { signature: res.signature, scheme: "amino-proof", signed: res.signed ?? signDoc }
+      : { signature: res.signature };
+  } finally {
+    clearTimeout(timer);
+    c.core.relayer.off("relayer_publish", sent);
+  }
 }

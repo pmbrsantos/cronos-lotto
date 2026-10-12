@@ -2,6 +2,7 @@
 // Desktop: Keplr / Crypto.com Onchain browser extensions. Phones: Ult App / Keplr Mobile via WalletConnect.
 import { API_BASE } from "./api";
 import { lottoGet } from "./lotto.functions";
+import { aminoProofDoc } from "./wallet-proof";
 
 const KEY = "crolotto:wallet";
 const CHAIN_ID = "crypto-org-chain-mainnet-1";
@@ -74,18 +75,6 @@ async function post(path: string, body: unknown) {
   return j;
 }
 
-// Sign-in proof for the Crypto.com Onchain extension, which can't confirm plain-message signing.
-// A self-send of 1 basecro with the message in the memo; never broadcast, and account/sequence 0
-// guarantee the network would reject it anyway. The server checks this exact shape.
-const proofDoc = (address: string, memo: string) => ({
-  chain_id: CHAIN_ID,
-  account_number: "0",
-  sequence: "0",
-  fee: { amount: [{ denom: "basecro", amount: "5000" }], gas: "200000" },
-  msgs: [{ type: "cosmos-sdk/MsgSend", value: { from_address: address, to_address: address, amount: [{ denom: "basecro", amount: "1" }] } }],
-  memo,
-});
-
 const toBytes = (x: unknown): Uint8Array | null =>
   x instanceof Uint8Array ? x : x && typeof x === "object" ? Uint8Array.from(Object.values(x as Record<string, number>)) : null;
 
@@ -93,7 +82,11 @@ async function sign(kind: WalletKind, address: string, purpose: "login" | "claim
   const { nonce, message, accountNumber, sequence } = await post("/wallet/challenge", { address, purpose });
   let s: Sig;
   let extra: Record<string, unknown> = {};
-  if (kind === "wc") s = await (await import("./walletconnect")).signArbitraryWc(address, message);
+  if (kind === "wc") {
+    const r = await (await import("./walletconnect")).signWc(address, message);
+    s = r.signature;
+    if (r.scheme === "amino-proof") extra = { scheme: r.scheme, signed: r.signed };
+  }
   else {
     const p = provider(kind);
     if (!enabled.has(kind)) { await timeout(p.enable(CHAIN_ID), 60000); enabled.add(kind); }
@@ -102,7 +95,7 @@ async function sign(kind: WalletKind, address: string, purpose: "login" | "claim
       if (kind === "leap" && p.signAmino) {
         // Amino first: Ledger devices can only sign this format.
         format = "amino";
-        const r = await p.signAmino(CHAIN_ID, address, proofDoc(address, message), { preferNoSetFee: true, preferNoSetMemo: true, disableBalanceCheck: true });
+        const r = await p.signAmino(CHAIN_ID, address, aminoProofDoc(address, message), { preferNoSetFee: true, preferNoSetMemo: true, disableBalanceCheck: true });
         s = r.signature;
         extra = { scheme: "amino-proof", signed: r.signed };
       } else if (kind === "leap" && p.signDirect) {
