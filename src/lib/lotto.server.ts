@@ -264,6 +264,19 @@ export async function handle(r: Req): Promise<Res> {
       prizes: rows.map((x: any) => ({ id: x.id, amount: String(x.amount), tierName: TIER[x.match_count], claimedAt: x.claimed_at })) });
   }
 
+  if (POST && m("/visit")) {
+    const b = r.body ?? {};
+    const visitorId = String(b.visitorId ?? "").slice(0, 64);
+    if (!/^[\w-]{8,64}$/.test(visitorId)) return err(400, "Validation failed");
+    const address = typeof b.address === "string" && /^cro1[0-9a-z]{38,58}$/.test(b.address) ? b.address : null;
+    const ua = (r.headers.get("user-agent") ?? "").slice(0, 400);
+    const platform = ["Android App", "iOS App", "Installed PWA", "Browser"].includes(b.platform) ? b.platform : "Browser";
+    const ip = (r.headers.get("cf-connecting-ip") ?? r.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim() || null;
+    const country = (r.headers.get("cf-ipcountry") ?? "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 2) || null;
+    await q(db.from("visits").insert({ visitor_id: visitorId, address, ip, country, platform, browser: browserName(ua), user_agent: ua }));
+    return ok({ success: true });
+  }
+
   // ----- payout script (basic auth) -----
   if (path.startsWith("/admin/lotto/")) {
     if (!payoutAuthorized(r.headers)) return err(401, "Unauthorized");
