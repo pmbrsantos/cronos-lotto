@@ -58,7 +58,7 @@ export async function connectExtension(kind: WalletKind) {
   return addr;
 }
 
-export type WalletSession = { address: string; stakeAmount: string; isEligible: boolean; kind?: WalletKind; walletToken?: string };
+export type WalletSession = { address: string; stakeAmount: string; isEligible: boolean; kind?: WalletKind; walletToken?: string | undefined };
 export const loadSession = (): WalletSession | null => {
   try { return JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { return null; }
 };
