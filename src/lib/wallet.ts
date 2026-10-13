@@ -58,7 +58,7 @@ export async function connectExtension(kind: WalletKind) {
   return addr;
 }
 
-export type WalletSession = { address: string; stakeAmount: string; isEligible: boolean; kind?: WalletKind };
+export type WalletSession = { address: string; stakeAmount: string; isEligible: boolean; kind?: WalletKind; walletToken?: string };
 export const loadSession = (): WalletSession | null => {
   try { return JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { return null; }
 };
@@ -143,7 +143,7 @@ export async function claimAll(session: WalletSession) {
 }
 
 export async function refreshStake(session: WalletSession): Promise<WalletSession> {
-  const r = await post(`/wallet/refresh-delegation/${session.address}`, { walletToken: (session as any).walletToken });
+  const r = await post(`/wallet/refresh-delegation/${session.address}`, { walletToken: session.walletToken });
   const next = { ...session, stakeAmount: String(r.stakeAmount ?? "0"), isEligible: !!r.isEligible };
   localStorage.setItem(KEY, JSON.stringify(next));
   return next;
