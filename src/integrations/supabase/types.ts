@@ -260,6 +260,42 @@ export type Database = {
         }
         Relationships: []
       }
+      visits: {
+        Row: {
+          address: string | null
+          browser: string | null
+          country: string | null
+          created_at: string
+          id: string
+          ip: string | null
+          platform: string
+          user_agent: string | null
+          visitor_id: string
+        }
+        Insert: {
+          address?: string | null
+          browser?: string | null
+          country?: string | null
+          created_at?: string
+          id?: string
+          ip?: string | null
+          platform?: string
+          user_agent?: string | null
+          visitor_id: string
+        }
+        Update: {
+          address?: string | null
+          browser?: string | null
+          country?: string | null
+          created_at?: string
+          id?: string
+          ip?: string | null
+          platform?: string
+          user_agent?: string | null
+          visitor_id?: string
+        }
+        Relationships: []
+      }
       wallet_challenges: {
         Row: {
           account_number: string | null
