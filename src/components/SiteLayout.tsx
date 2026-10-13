@@ -14,7 +14,7 @@ const NAV = [
 export function SiteLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     trackVisit();
-    try { const s = JSON.parse(localStorage.getItem("cro-lotto:wallet") ?? "null"); if (s?.address) trackVisit(s.address); } catch { /* ignore */ }
+    try { const s = JSON.parse(localStorage.getItem("crolotto:wallet") ?? "null"); if (s?.address) trackVisit(s.address); } catch { /* ignore */ }
   }, []);
   return (
     <div className="flex min-h-screen flex-col">

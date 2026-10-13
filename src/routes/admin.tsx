@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { LayoutDashboard, Users, Dices, Ticket, Trophy, UserCog, Settings, Clock, LogOut, Lock } from "lucide-react";
+import { LayoutDashboard, Users, Dices, Ticket, Trophy, UserCog, Settings, Clock, LogOut, Lock, BarChart3 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { loginWithGoogle, logout, me, needsSetup, setupFirstAdmin } from "@/lib/admin";
 import { Loading } from "@/components/lotto";
@@ -28,6 +28,7 @@ const NAV = [
   { to: "/admin/prizes", label: "Prizes", icon: Trophy },
   { to: "/admin/users", label: "Admin Users", icon: UserCog },
   { to: "/admin/settings", label: "Settings", icon: Settings },
+  { to: "/admin/statistics", label: "Statistics", icon: BarChart3 },
   { to: "/admin/jobs", label: "Jobs", icon: Clock },
 ] as const;
 
