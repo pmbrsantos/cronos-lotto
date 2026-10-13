@@ -185,6 +185,27 @@ async function checkSigned(address: string, purpose: "login" | "claim", b: any):
   return null;
 }
 
+// Wallet session token: HMAC(job token, address|expiry) issued after a verified sign-in.
+async function walletKey() {
+  const { data } = await (supabaseAdmin as any).rpc("lotto_job_token");
+  if (!data) throw new Error("Server not configured");
+  return crypto.subtle.importKey("raw", new TextEncoder().encode("wallet-session:" + data), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+}
+async function walletMac(payload: string) {
+  const sig = await crypto.subtle.sign("HMAC", await walletKey(), new TextEncoder().encode(payload));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function issueWalletToken(address: string) {
+  const exp = Date.now() + 30 * 86400_000;
+  return `${exp}.${await walletMac(`${address}|${exp}`)}`;
+}
+async function walletTokenValid(address: string, token: unknown) {
+  if (typeof token !== "string") return false;
+  const [exp, mac] = token.split(".");
+  if (!exp || !mac || !(Number(exp) > Date.now())) return false;
+  return (await walletMac(`${address}|${exp}`)) === mac;
+}
+
 async function refreshWallet(address: string) {
   const amount = await lottoStake(address);
   await q(db.rpc("lotto_apply_stakes", { snapshot: [{ address, amount }], full_snapshot: false }));
@@ -247,9 +268,16 @@ export async function handle(r: Req): Promise<Res> {
     if (!address) return err(400, "Validation failed");
     const bad = await checkSigned(address, "login", r.body);
     if (bad) return bad;
+    return ok({ success: true, ...(await refreshWallet(address)), walletToken: await issueWalletToken(address) });
+  }
+  if (POST && (p = m("/wallet/refresh-delegation/:address"))) {
+    const address = p["address"]!;
+    if (!(await walletTokenValid(address, r.body?.walletToken))) {
+      const adm = await adminUser(r.headers);
+      if (!adm?.role) return err(401, "Please sign in with your wallet again");
+    }
     return ok({ success: true, ...(await refreshWallet(address)) });
   }
-  if (POST && (p = m("/wallet/refresh-delegation/:address"))) return ok({ success: true, ...(await refreshWallet(p["address"]!)) });
   if (POST && (p = m("/wallet/claim/:address"))) {
     const address = p["address"]!;
     const bad = await checkSigned(address, "claim", r.body);
@@ -311,6 +339,7 @@ export async function handle(r: Req): Promise<Res> {
     if (!me) return err(401, "Please sign in with Google first");
     const { count } = await db.from("user_roles").select("id", { count: "exact", head: true });
     if (count) return err(403, "An admin already exists");
+    if ((me.user.email ?? "").toLowerCase() !== "pmbrsantos@gmail.com") return err(403, "This account can't become the main admin");
     await q(db.from("user_roles").insert({ user_id: me.user.id, role: "SUPER_ADMIN", name: r.body?.name || null }));
     return ok({ success: true });
   }
