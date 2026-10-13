@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { BarChart3, Gem, History, Home, Info, ShieldCheck, Wallet } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { trackVisit } from "@/lib/visits";
 
 const NAV = [
   { to: "/", label: "Home", icon: Home },
@@ -11,6 +12,10 @@ const NAV = [
 ] as const;
 
 export function SiteLayout({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    trackVisit();
+    try { const s = JSON.parse(localStorage.getItem("crolotto:wallet") ?? "null"); if (s?.address) trackVisit(s.address); } catch { /* ignore */ }
+  }, []);
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
