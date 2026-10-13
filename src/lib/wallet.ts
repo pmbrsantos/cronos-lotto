@@ -131,7 +131,7 @@ async function sign(kind: WalletKind, address: string, purpose: "login" | "claim
 export async function authenticate(kind: WalletKind, address: string): Promise<WalletSession> {
   const s = await sign(kind, address, "login");
   const r = await post("/wallet/authenticate", s);
-  const session = { address, kind, stakeAmount: String(r.stakeAmount ?? "0"), isEligible: !!r.isEligible };
+  const session = { address, kind, stakeAmount: String(r.stakeAmount ?? "0"), isEligible: !!r.isEligible, walletToken: r.walletToken as string | undefined };
   localStorage.setItem(KEY, JSON.stringify(session));
   import("./visits").then((v) => v.trackVisit(address));
   return session;
@@ -143,7 +143,7 @@ export async function claimAll(session: WalletSession) {
 }
 
 export async function refreshStake(session: WalletSession): Promise<WalletSession> {
-  const r = await post(`/wallet/refresh-delegation/${session.address}`, {});
+  const r = await post(`/wallet/refresh-delegation/${session.address}`, { walletToken: (session as any).walletToken });
   const next = { ...session, stakeAmount: String(r.stakeAmount ?? "0"), isEligible: !!r.isEligible };
   localStorage.setItem(KEY, JSON.stringify(next));
   return next;
