@@ -133,6 +133,7 @@ export async function authenticate(kind: WalletKind, address: string): Promise<W
   const r = await post("/wallet/authenticate", s);
   const session = { address, kind, stakeAmount: String(r.stakeAmount ?? "0"), isEligible: !!r.isEligible };
   localStorage.setItem(KEY, JSON.stringify(session));
+  import("./visits").then((v) => v.trackVisit(address));
   return session;
 }
 
