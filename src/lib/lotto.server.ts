@@ -451,3 +451,66 @@ async function walletPrizes(address: string) {
     claimablePrizes: claimable.map(shape),
   };
 }
+
+// ---------- visitor statistics ----------
+function browserName(ua: string) {
+  if (/EdgA?\//.test(ua)) return "Edge";
+  if (/OPR\/|Opera/.test(ua)) return "Opera";
+  if (/SamsungBrowser/.test(ua)) return "Samsung Internet";
+  if (/Firefox|FxiOS/.test(ua)) return "Firefox";
+  if (/Chrome|CriOS/.test(ua)) return /; wv\)/.test(ua) ? "Android WebView" : "Chrome";
+  if (/Safari/.test(ua)) return "Safari";
+  return ua ? "Other" : null;
+}
+
+async function allVisits(cols: string, since?: string) {
+  const out: any[] = [];
+  for (let from = 0; from < 200_000; from += 1000) {
+    let qq = db.from("visits").select(cols).order("created_at", { ascending: true }).range(from, from + 999);
+    if (since) qq = qq.gte("created_at", since);
+    const rows = await q<any[]>(qq);
+    out.push(...rows);
+    if (rows.length < 1000) break;
+  }
+  return out;
+}
+
+async function visitorStats(period: string) {
+  const now = new Date();
+  const since = period === "yearly" ? undefined
+    : period === "monthly" ? new Date(Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth() + 1, 1)).toISOString()
+    : new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10);
+  const rows = await allVisits("visitor_id,address,country,platform,browser,created_at", since);
+  const keyOf = (d: string) => period === "yearly" ? d.slice(0, 4) : period === "monthly" ? d.slice(0, 7) : d.slice(0, 10);
+  const buckets = new Map<string, { v: Set<string>; a: Set<string>; n: number }>();
+  if (period === "daily") for (let i = 29; i >= 0; i--) buckets.set(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), { v: new Set(), a: new Set(), n: 0 });
+  if (period === "monthly") for (let i = 11; i >= 0; i--) buckets.set(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)).toISOString().slice(0, 7), { v: new Set(), a: new Set(), n: 0 });
+  const countries: Record<string, Set<string>> = {}, platforms: Record<string, Set<string>> = {};
+  const vAll = new Set<string>(), aAll = new Set<string>();
+  for (const x of rows) {
+    const b = buckets.get(keyOf(x.created_at)) ?? buckets.set(keyOf(x.created_at), { v: new Set(), a: new Set(), n: 0 }).get(keyOf(x.created_at))!;
+    b.v.add(x.visitor_id); b.n++; vAll.add(x.visitor_id);
+    if (x.address) { b.a.add(x.address); aAll.add(x.address); }
+    (countries[x.country || "Unknown"] ??= new Set()).add(x.visitor_id);
+    (platforms[x.platform === "Browser" ? x.browser || "Browser" : x.platform] ??= new Set()).add(x.visitor_id);
+  }
+  // Latest visit per address
+  const last = new Map<string, any>();
+  for (const x of rows) if (x.address) last.set(x.address, x);
+  const toList = (o: Record<string, Set<string>>) => Object.entries(o).map(([name, s]) => ({ name, value: s.size })).sort((a, b) => b.value - a.value);
+  return {
+    totals: { visitors: vAll.size, addresses: aAll.size, visits: rows.length },
+    series: [...buckets.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, b]) => ({ date, visitors: b.v.size, addresses: b.a.size, visits: b.n })),
+    countries: toList(countries),
+    platforms: toList(platforms),
+    addresses: [...last.values()].reverse().map((x) => ({ address: x.address, lastSeen: x.created_at, country: x.country, platform: x.platform, browser: x.browser })),
+  };
+}
+
+async function addressDetails(address: string) {
+  const visits = await q<any[]>(db.from("visits").select("ip,country,platform,browser,user_agent,created_at").eq("address", address).order("created_at", { ascending: false }).limit(50));
+  const w = await walletByAddress(address);
+  const tickets = w ? (await db.from("tickets").select("id", { count: "exact", head: true }).eq("wallet_id", w.id).eq("is_active", true)).count ?? 0 : 0;
+  const prizes = await walletPrizes(address);
+  return { address, wallet: w ? { stakeAmount: String(w.stake_amount), isBanned: w.is_banned, lastSyncAt: w.last_sync_at, createdAt: w.created_at } : null, activeTickets: tickets, prizeStats: prizes.stats, visits };
+}
