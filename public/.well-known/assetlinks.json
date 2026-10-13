@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.santoshi.crostakingdashboardyieldoptimizer",
+      "sha256_cert_fingerprints": [
+        "B2:14:FF:BC:A0:39:13:80:4E:53:D5:C1:3B:CD:2F:54:55:4A:F8:CC:D5:66:E2:CC:67:A3:24:01:DF:2D:92:14",
+        "B6:B5:C7:EB:EA:E3:F9:A0:0A:E9:53:76:85:E2:0B:AA:68:5F:A0:87:4D:05:C1:AA:4A:9D:44:7F:53:DE:9E:27"
+      ]
+    }
+  }
+]
