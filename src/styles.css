@@ -59,6 +59,12 @@
   --gradient-gold: linear-gradient(135deg, oklch(0.88 0.17 95), oklch(0.74 0.17 60));
   --gradient-glow: radial-gradient(ellipse at 50% 30%, oklch(0.8 0.165 75 / 14%), transparent 60%);
   --shadow-gold: 0 8px 30px -8px oklch(0.8 0.165 75 / 55%);
+  --chart-1: oklch(0.8 0.165 75);
+  --chart-2: oklch(0.72 0.16 150);
+  --chart-3: oklch(0.68 0.15 250);
+  --chart-4: oklch(0.65 0.2 25);
+  --chart-5: oklch(0.7 0.15 320);
+  --chart-6: oklch(0.75 0.12 200);
 }
 
 @layer base {
