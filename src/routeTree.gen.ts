@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as PrizesRouteImport } from './routes/prizes'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as ValidatorRouteImport } from './routes/validator'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
@@ -47,6 +48,11 @@ const HowItWorksRoute = HowItWorksRouteImport.update({
 const PrizesRoute = PrizesRouteImport.update({
   id: '/prizes',
   path: '/prizes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StatsRoute = StatsRouteImport.update({
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/how-it-works': typeof HowItWorksRoute
   '/prizes': typeof PrizesRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stats': typeof StatsRoute
   '/validator': typeof ValidatorRoute
   '/admin/draws': typeof AdminDrawsRoute
@@ -150,6 +157,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/how-it-works': typeof HowItWorksRoute
   '/prizes': typeof PrizesRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stats': typeof StatsRoute
   '/validator': typeof ValidatorRoute
   '/admin/draws': typeof AdminDrawsRoute
@@ -172,6 +180,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/how-it-works': typeof HowItWorksRoute
   '/prizes': typeof PrizesRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stats': typeof StatsRoute
   '/validator': typeof ValidatorRoute
   '/admin/draws': typeof AdminDrawsRoute
@@ -195,6 +204,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/how-it-works'
     | '/prizes'
+    | '/sitemap.xml'
     | '/stats'
     | '/validator'
     | '/admin/draws'
@@ -215,6 +225,7 @@ export interface FileRouteTypes {
     | '/'
     | '/how-it-works'
     | '/prizes'
+    | '/sitemap.xml'
     | '/stats'
     | '/validator'
     | '/admin/draws'
@@ -236,6 +247,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/how-it-works'
     | '/prizes'
+    | '/sitemap.xml'
     | '/stats'
     | '/validator'
     | '/admin/draws'
@@ -258,6 +270,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   HowItWorksRoute: typeof HowItWorksRoute
   PrizesRoute: typeof PrizesRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StatsRoute: typeof StatsRoute
   ValidatorRoute: typeof ValidatorRoute
   DrawsDrawNumberRoute: typeof DrawsDrawNumberRoute
@@ -294,6 +307,13 @@ declare module '@tanstack/react-router' {
       path: '/prizes'
       fullPath: '/prizes'
       preLoaderRoute: typeof PrizesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/stats': {
@@ -435,6 +455,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   HowItWorksRoute: HowItWorksRoute,
   PrizesRoute: PrizesRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   StatsRoute: StatsRoute,
   ValidatorRoute: ValidatorRoute,
   DrawsDrawNumberRoute: DrawsDrawNumberRoute,
