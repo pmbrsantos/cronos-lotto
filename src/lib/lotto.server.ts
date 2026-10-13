@@ -321,6 +321,8 @@ export async function handle(r: Req): Promise<Res> {
   if (GET && m("/auth/me")) return ok({ user: { id: a.user.id, email: a.user.email, isAdmin: !!a.role, role: a.role?.role, name: a.role?.name } });
   if (!a.role) return err(403, "This account doesn't have admin access");
 
+  if (GET && m("/api/admin/stats/visitors")) return ok(await visitorStats(query.get("period") ?? "daily"));
+  if (GET && (p = m("/api/admin/stats/address/:address"))) return ok(await addressDetails(p["address"]!));
   if (GET && m("/api/admin/site-settings/stats/overview")) {
     const o = await overview();
     return ok({ stats: { ...o, participants: o.eligibleWallets, drawsCompleted: o.totalDraws, nextDrawAt: nextThursday() } });
