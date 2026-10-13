@@ -6,7 +6,7 @@ import { AdminTitle, ListState } from "@/components/admin";
 import { StatCard } from "@/components/lotto";
 import { fmtNum } from "@/lib/api";
 
-export const Route = createFileRoute("/admin/")({ component: Dashboard });
+export const Route = createFileRoute("/admin/")({ staticData: { sitemap: false }, component: Dashboard });
 
 function Dashboard() {
   const q = useQuery({ queryKey: ["admin", "overview"], queryFn: () => adminFetch("/api/admin/site-settings/stats/overview") });

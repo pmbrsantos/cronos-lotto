@@ -4,6 +4,7 @@ import { PageHeader, Panel } from "@/components/lotto";
 import { STAKE_URL } from "@/lib/api";
 
 export const Route = createFileRoute("/validator")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Our Validator: CROnquerorsNode — CRO Lotto" },

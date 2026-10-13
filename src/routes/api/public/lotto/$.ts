@@ -16,6 +16,7 @@ async function serve(request: Request, splat: string | undefined) {
 }
 
 export const Route = createFileRoute("/api/public/lotto/$")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: ({ request, params }) => serve(request, params._splat),

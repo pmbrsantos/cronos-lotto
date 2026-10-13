@@ -7,7 +7,7 @@ import { AdminTable, AdminTitle, Badge, Btn, ListState, fmtD, statusTone, useAdm
 import { Balls } from "@/components/lotto";
 import { fmtCRO, tierLabel } from "@/lib/api";
 
-export const Route = createFileRoute("/admin/prizes")({ component: Prizes });
+export const Route = createFileRoute("/admin/prizes")({ staticData: { sitemap: false }, component: Prizes });
 
 function Prizes() {
   const q = useAdminList("prizes", "/api/admin/prizes");

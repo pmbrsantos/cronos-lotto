@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { adminFetch } from "@/lib/admin";
 import { AdminTitle, Btn, ListState } from "@/components/admin";
 
-export const Route = createFileRoute("/admin/settings")({ component: SettingsPage });
+export const Route = createFileRoute("/admin/settings")({ staticData: { sitemap: false }, component: SettingsPage });
 
 const HIDDEN = new Set(["id", "createdAt", "updatedAt"]);
 const label = (k: string) => k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());

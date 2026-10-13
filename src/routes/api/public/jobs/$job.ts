@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 // Called by the scheduler: sync (daily), draw (Thursdays 21:00 UTC). Requires the private job token.
 export const Route = createFileRoute("/api/public/jobs/$job")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request, params }) => {

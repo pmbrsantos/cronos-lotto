@@ -7,7 +7,7 @@ import { adminFetch } from "@/lib/admin";
 import { AdminTable, AdminTitle, Badge, Btn, ListState, statusTone, useAdminList } from "@/components/admin";
 import { shortAddr } from "@/lib/api";
 
-export const Route = createFileRoute("/admin/users")({ component: Users });
+export const Route = createFileRoute("/admin/users")({ staticData: { sitemap: false }, component: Users });
 
 function Users() {
   const q = useAdminList("users", "/api/admin/users");
