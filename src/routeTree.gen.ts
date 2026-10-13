@@ -21,6 +21,7 @@ import { Route as AdminJobsRouteImport } from './routes/admin.jobs'
 import { Route as AdminParticipantsRouteImport } from './routes/admin.participants'
 import { Route as AdminPrizesRouteImport } from './routes/admin.prizes'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
+import { Route as AdminStatisticsRouteImport } from './routes/admin.statistics'
 import { Route as AdminTicketsRouteImport } from './routes/admin.tickets'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as DrawsIndexRouteImport } from './routes/draws.index'
@@ -88,6 +89,11 @@ const AdminSettingsRoute = AdminSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminStatisticsRoute = AdminStatisticsRouteImport.update({
+  id: '/statistics',
+  path: '/statistics',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminTicketsRoute = AdminTicketsRouteImport.update({
   id: '/tickets',
   path: '/tickets',
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/admin/participants': typeof AdminParticipantsRoute
   '/admin/prizes': typeof AdminPrizesRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/statistics': typeof AdminStatisticsRoute
   '/admin/tickets': typeof AdminTicketsRoute
   '/admin/users': typeof AdminUsersRoute
   '/draws/$drawNumber': typeof DrawsDrawNumberRoute
@@ -150,6 +157,7 @@ export interface FileRoutesByTo {
   '/admin/participants': typeof AdminParticipantsRoute
   '/admin/prizes': typeof AdminPrizesRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/statistics': typeof AdminStatisticsRoute
   '/admin/tickets': typeof AdminTicketsRoute
   '/admin/users': typeof AdminUsersRoute
   '/draws/$drawNumber': typeof DrawsDrawNumberRoute
@@ -171,6 +179,7 @@ export interface FileRoutesById {
   '/admin/participants': typeof AdminParticipantsRoute
   '/admin/prizes': typeof AdminPrizesRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/statistics': typeof AdminStatisticsRoute
   '/admin/tickets': typeof AdminTicketsRoute
   '/admin/users': typeof AdminUsersRoute
   '/draws/$drawNumber': typeof DrawsDrawNumberRoute
@@ -193,6 +202,7 @@ export interface FileRouteTypes {
     | '/admin/participants'
     | '/admin/prizes'
     | '/admin/settings'
+    | '/admin/statistics'
     | '/admin/tickets'
     | '/admin/users'
     | '/draws/$drawNumber'
@@ -212,6 +222,7 @@ export interface FileRouteTypes {
     | '/admin/participants'
     | '/admin/prizes'
     | '/admin/settings'
+    | '/admin/statistics'
     | '/admin/tickets'
     | '/admin/users'
     | '/draws/$drawNumber'
@@ -232,6 +243,7 @@ export interface FileRouteTypes {
     | '/admin/participants'
     | '/admin/prizes'
     | '/admin/settings'
+    | '/admin/statistics'
     | '/admin/tickets'
     | '/admin/users'
     | '/draws/$drawNumber'
@@ -340,6 +352,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSettingsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/statistics': {
+      id: '/admin/statistics'
+      path: '/statistics'
+      fullPath: '/admin/statistics'
+      preLoaderRoute: typeof AdminStatisticsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/tickets': {
       id: '/admin/tickets'
       path: '/tickets'
@@ -391,6 +410,7 @@ interface AdminRouteChildren {
   AdminParticipantsRoute: typeof AdminParticipantsRoute
   AdminPrizesRoute: typeof AdminPrizesRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminStatisticsRoute: typeof AdminStatisticsRoute
   AdminTicketsRoute: typeof AdminTicketsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -402,6 +422,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminParticipantsRoute: AdminParticipantsRoute,
   AdminPrizesRoute: AdminPrizesRoute,
   AdminSettingsRoute: AdminSettingsRoute,
+  AdminStatisticsRoute: AdminStatisticsRoute,
   AdminTicketsRoute: AdminTicketsRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
