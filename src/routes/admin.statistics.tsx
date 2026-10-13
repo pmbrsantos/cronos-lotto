@@ -8,7 +8,7 @@ import { AdminTable, AdminTitle, Badge, Btn, ListState } from "@/components/admi
 import { Loading } from "@/components/lotto";
 import { fmtCRO } from "@/lib/api";
 
-export const Route = createFileRoute("/admin/statistics")({ component: Statistics });
+export const Route = createFileRoute("/admin/statistics")({ staticData: { sitemap: false }, component: Statistics });
 
 const PERIODS = [["daily", "Daily (30 days)"], ["monthly", "Monthly (12 months)"], ["yearly", "Yearly"]] as const;
 const COLORS = [1, 2, 3, 4, 5, 6].map((i) => `var(--chart-${i})`);

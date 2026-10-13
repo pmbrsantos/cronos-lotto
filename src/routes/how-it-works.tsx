@@ -4,6 +4,7 @@ import { PageHeader, Panel } from "@/components/lotto";
 import { TIERS } from "@/lib/api";
 
 export const Route = createFileRoute("/how-it-works")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "How It Works — CRO Lotto" },

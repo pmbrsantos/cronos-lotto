@@ -5,6 +5,7 @@ import { Balls, Loading, Panel, StatCard } from "@/components/lotto";
 import { drawPrizesQuery, fmtCRO, fmtDate, fmtNum, jackpotQuery, latestDrawQuery, shortAddr, statsQuery, tierLabel, TIERS } from "@/lib/api";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "CRO Lotto - No-Loss Lottery on Cronos" },

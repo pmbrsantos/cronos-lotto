@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { adminFetch } from "@/lib/admin";
 import { AdminTable, AdminTitle, Badge, Btn, ListState, fmtD, statusTone, useAdminList } from "@/components/admin";
 
-export const Route = createFileRoute("/admin/jobs")({ component: Jobs });
+export const Route = createFileRoute("/admin/jobs")({ staticData: { sitemap: false }, component: Jobs });
 
 const NAMES: Record<string, string> = { WALLET_STAKE: "Stake sync", DRAW: "Draw", CANCEL_EXPIRED: "Expire prizes" };
 

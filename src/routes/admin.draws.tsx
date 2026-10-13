@@ -4,7 +4,7 @@ import { AdminTable, AdminTitle, ListState, useAdminList } from "@/components/ad
 import { Balls } from "@/components/lotto";
 import { fmtCRO, fmtDate } from "@/lib/api";
 
-export const Route = createFileRoute("/admin/draws")({ component: Draws });
+export const Route = createFileRoute("/admin/draws")({ staticData: { sitemap: false }, component: Draws });
 
 function Draws() {
   const q = useAdminList("draws", "/api/admin/draws", { limit: "100" });

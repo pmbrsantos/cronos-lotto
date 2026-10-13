@@ -11,6 +11,7 @@ import type { PhoneApp } from "@/lib/walletconnect";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/prizes")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "My Prizes — CRO Lotto" },

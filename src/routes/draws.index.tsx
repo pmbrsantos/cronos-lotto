@@ -5,6 +5,7 @@ import { DrawRow, Loading, PageHeader } from "@/components/lotto";
 import { drawsQuery } from "@/lib/api";
 
 export const Route = createFileRoute("/draws/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Draw History — CRO Lotto" },

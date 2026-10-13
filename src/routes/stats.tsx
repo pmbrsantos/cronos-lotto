@@ -5,6 +5,7 @@ import { DrawRow, PageHeader, Panel, StatCard } from "@/components/lotto";
 import { drawsQuery, fmtNum, statsQuery, TIERS } from "@/lib/api";
 
 export const Route = createFileRoute("/stats")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Statistics — CRO Lotto" },

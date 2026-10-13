@@ -7,6 +7,7 @@ import { loginWithGoogle, logout, me, needsSetup, setupFirstAdmin } from "@/lib/
 import { Loading } from "@/components/lotto";
 
 export const Route = createFileRoute("/admin")({
+  staticData: { sitemap: "exclude-subtree" },
   ssr: false,
   head: () => ({
     meta: [

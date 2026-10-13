@@ -6,7 +6,7 @@ import { adminFetch } from "@/lib/admin";
 import { AdminTable, AdminTitle, Badge, Btn, ListState, fmtD, statusTone, useAdminList } from "@/components/admin";
 import { fmtCRO } from "@/lib/api";
 
-export const Route = createFileRoute("/admin/participants")({ component: Participants });
+export const Route = createFileRoute("/admin/participants")({ staticData: { sitemap: false }, component: Participants });
 
 function Participants() {
   const q = useAdminList("wallets", "/api/admin/wallets", { limit: "200" });

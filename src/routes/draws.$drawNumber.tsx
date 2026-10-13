@@ -6,6 +6,7 @@ import { drawByNumberQuery, drawPrizesQuery, fmtCRO, fmtDate, shortAddr, tierLab
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/draws/$drawNumber")({
+  staticData: { sitemap: false },
   head: ({ params }) => ({
     meta: [
       { title: `Draw #${params.drawNumber} — CRO Lotto` },
