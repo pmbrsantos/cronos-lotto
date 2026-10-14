@@ -89,5 +89,4 @@ export const fmtDate = (iso: string) =>
   }) + " UTC";
 export const shortAddr = (a: string) => `${a.slice(0, 8)}...${a.slice(-6)}`;
 
-export const STAKE_URL =
-  "https://www.mintscan.io/wallet/stake?chain=crypto-org&src=crocncl1s078nr9kp4ulsxgnsasnr3k6zg5q9erps348eg&type=stake";
+export const STAKE_URL = "https://cronosstaking.com/stake";
