@@ -138,7 +138,7 @@ function Prizes() {
                   <div className="text-right">
                     <div className="font-semibold text-primary">{fmtCRO(p.amount)}</div>
                     {p.status === "PAID" && p.txHash ? (
-                      <a href={`https://www.mintscan.io/cryptoorgchain/txs/${p.txHash}`} target="_blank" rel="noreferrer" className="text-[10px] font-bold tracking-wider text-success underline">PAID</a>
+                      <a href={`https://www.mintscan.io/crypto-org/tx/${p.txHash}`} target="_blank" rel="noreferrer" className="text-[10px] font-bold tracking-wider text-success underline">PAID</a>
                     ) : (
                       <div className={cn("text-[10px] font-bold tracking-wider", p.status === "PAID" || p.status === "CLAIMED" ? "text-success" : "text-muted-foreground")}>{p.status}</div>
                     )}
