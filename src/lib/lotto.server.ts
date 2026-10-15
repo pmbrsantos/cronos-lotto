@@ -10,7 +10,7 @@ const ok = (body: unknown): Res => ({ status: 200, body });
 const err = (status: number, error: string): Res => ({ status, body: { error } });
 const num = (v: unknown) => Number(v ?? 0);
 const toArr = (s: string) => s.split("-").map(Number);
-const TIER: Record<number, string> = { 6: "Jackpot", 5: "Second Prize", 4: "Third Prize", 3: "Fourth Prize", 2: "Fifth Prize" };
+const TIER: Record<number, string> = { 6: "Super Jackpot", 5: "Jackpot", 4: "Gold", 3: "Silver", 2: "Bronze" };
 const DECIMALS = 1e8; // basecro
 
 async function q<T = any>(p: PromiseLike<{ data: T; error: any }>): Promise<T> {
