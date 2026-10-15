@@ -20,13 +20,13 @@ const STEPS = [
   ["Stake CRO with Our Validator", "Delegate your CRO to our validator. Your stake remains yours and continues to earn staking rewards as usual."],
   ["Tickets Are Automatically Generated", "For every 200 CRO you have staked, you receive 1 lottery ticket. Tickets are refreshed each draw cycle based on your current stake."],
   ["Each Ticket Gets 6 Numbers", "Each ticket is assigned 6 numbers from 0 to 15. These numbers are generated fairly for each draw."],
-  ["Match Numbers to Win", "When the draw happens, 6 winning numbers are selected. The more numbers you match, the bigger your prize. Match all 6 for the jackpot."],
+  ["Match Numbers to Win", "When the draw happens, a 6-number winning ticket is drawn. Your ticket wins when its numbers match in order from the first one: 2 in a row for Bronze, up to all 6 for the Super Jackpot."],
 ] as const;
 
 const FAQ = [
   ["Is my stake safe?", "Your stake is never at risk. CRO Lotto is a no-loss lottery. Your CRO remains delegated to the validator and continues earning staking rewards. The lottery prizes come from a separate prize pool."],
   ["How are winning numbers generated?", "Winning numbers are generated using a provably fair random number generation process on the blockchain. This ensures complete transparency and prevents any manipulation."],
-  ["What happens if no one wins the jackpot?", "If no one matches all 6 numbers, the jackpot rolls over to the next draw, making it even bigger. This continues until someone wins."],
+  ["What happens if no one wins the jackpot?", "Any part of the pool that isn't won rolls over to the next draw, making it even bigger. This continues until someone wins."],
   ["Can I choose my own numbers?", "Numbers are automatically assigned to ensure fairness and randomness. This prevents any bias in number selection."],
   ["How long do I have to claim my prize?", "Winners have 90 days from the draw date to claim their prize. After this period, unclaimed prizes may be rolled into future draws."],
   ["Which validator should I stake with?", "Stake with our official CRO Lotto validator, CROnquerorsNode. Any CRO staked with this validator will automatically generate lottery tickets."],

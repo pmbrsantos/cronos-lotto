@@ -30,7 +30,7 @@ function Index() {
   const latest = useQuery(latestDrawQuery);
   const prizes = useQuery({ ...drawPrizesQuery(latest.data?.id ?? ""), enabled: !!latest.data });
   const counts = (m: number) => prizes.data?.filter((p) => p.matchCount === m).length ?? 0;
-  const winners = (prizes.data ?? []).filter((p) => p.matchCount >= 3).sort((a, b) => Number(b.amount) - Number(a.amount)).slice(0, 6);
+  const winners = (prizes.data ?? []).filter((p) => p.matchCount >= 2).sort((a, b) => Number(b.amount) - Number(a.amount)).slice(0, 6);
 
   return (
     <>
@@ -67,7 +67,7 @@ function Index() {
             <div className="my-8"><Balls numbers={latest.data.winningNumbersArray} /></div>
             <div className="text-center text-sm text-muted-foreground">Total Prize Pool</div>
             <div className="text-gold text-center text-3xl font-bold">{fmtCRO(latest.data.prizePool)}</div>
-            <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">
               {TIERS.map((t) => (
                 <div key={t.match} className="rounded-xl border bg-secondary p-4 text-center">
                   <div className="flex items-center justify-center gap-1 text-xs text-primary"><Trophy className="h-3.5 w-3.5" />{t.name}</div>

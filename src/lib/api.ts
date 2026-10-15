@@ -73,10 +73,11 @@ export const drawPrizesQuery = (drawId: string) =>
   });
 
 export const TIERS = [
-  { match: 6, name: "Jackpot", share: "92.29%" },
-  { match: 5, name: "Second Prize", share: "7.33%" },
-  { match: 4, name: "Third Prize", share: "0.33%" },
-  { match: 3, name: "Fourth Prize", share: "0.05%" },
+  { match: 6, name: "Super Jackpot", share: "1/1.08 (split)" },
+  { match: 5, name: "Jackpot", share: "1/13.65 (split)" },
+  { match: 4, name: "Gold", share: "1/274" },
+  { match: 3, name: "Silver", share: "1/5,450" },
+  { match: 2, name: "Bronze", share: "1/27,171" },
 ];
 
 export const tierLabel = (m: number) => TIERS.find((t) => t.match === m)?.name ?? `${m} Match`;
