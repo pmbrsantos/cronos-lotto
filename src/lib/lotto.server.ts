@@ -137,12 +137,27 @@ async function adminUser(h: Headers) {
   return { user: data.user, role };
 }
 
-function payoutAuthorized(h: Headers) {
-  const u = process.env["PAYOUT_USERNAME"], p = process.env["PAYOUT_PASSWORD"];
-  if (!u || !p) return false;
+async function sha256Hex(v: string) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Admin-set login (stored hashed) wins; otherwise the PAYOUT_* secrets.
+async function payoutAuthorized(h: Headers) {
   const m = /^Basic (.+)$/.exec(h.get("authorization") ?? "");
   if (!m) return false;
-  try { return atob(m[1]!) === `${u}:${p}`; } catch { return false; }
+  let given: string;
+  try { given = atob(m[1]!); } catch { return false; }
+  const i = given.indexOf(":");
+  if (i < 0) return false;
+  const gu = given.slice(0, i), gp = given.slice(i + 1);
+  const s: any = await settings();
+  if (s.payout_username && s.payout_password_hash) {
+    return gu === s.payout_username && (await sha256Hex(gp)) === s.payout_password_hash;
+  }
+  const u = process.env["PAYOUT_USERNAME"], p = process.env["PAYOUT_PASSWORD"];
+  if (!u || !p) return false;
+  return gu === u && gp === p;
 }
 
 async function walletByAddress(address: string) {
@@ -307,7 +322,7 @@ export async function handle(r: Req): Promise<Res> {
 
   // ----- payout script (basic auth) -----
   if (path.startsWith("/admin/lotto/")) {
-    if (!payoutAuthorized(r.headers)) return err(401, "Unauthorized");
+    if (!(await payoutAuthorized(r.headers))) return err(401, "Unauthorized");
     if (GET && m("/admin/lotto/prizes/not-completed")) {
       const rows = await q(db.from("prizes").select("id,amount,wallets(address)").eq("status", "CLAIMED").is("paid_at", null));
       const by: Record<string, { wallet: string; prizes: { id: string; prize: string }[]; total: number }> = {};
@@ -358,13 +373,21 @@ export async function handle(r: Req): Promise<Res> {
   }
   if (GET && m("/api/admin/site-settings")) {
     const s = await settings();
-    return ok({ settings: { ticketCost: num(s.ticket_cost), minimumPrize: num(s.minimum_prize), jackpotWalletAddress: s.jackpot_wallet_address, hotWalletAddress: s.hot_wallet_address, validatorAddress: s.validator_address, validatorMoniker: s.validator_moniker, chainRestUrl: s.chain_rest_url } });
+    const x: any = s;
+    return ok({ settings: { ticketCost: num(s.ticket_cost), minimumPrize: num(s.minimum_prize), jackpotWalletAddress: s.jackpot_wallet_address, hotWalletAddress: s.hot_wallet_address, validatorAddress: s.validator_address, validatorMoniker: s.validator_moniker, chainRestUrl: s.chain_rest_url, payoutApiUsername: x.payout_username ?? process.env["PAYOUT_USERNAME"] ?? "", payoutApiPassword: "" } });
   }
   if (method === "PUT" && m("/api/admin/site-settings")) {
     const b = r.body ?? {};
     const map: Record<string, string> = { ticketCost: "ticket_cost", minimumPrize: "minimum_prize", jackpotWalletAddress: "jackpot_wallet_address", hotWalletAddress: "hot_wallet_address", validatorAddress: "validator_address", validatorMoniker: "validator_moniker", chainRestUrl: "chain_rest_url" };
     const upd: Record<string, unknown> = { updated_at: new Date().toISOString() };
     for (const [k, c] of Object.entries(map)) if (k in b) upd[c] = b[k] === "" ? null : b[k];
+    const pu = typeof b.payoutApiUsername === "string" ? b.payoutApiUsername.trim() : "";
+    const pp = typeof b.payoutApiPassword === "string" ? b.payoutApiPassword : "";
+    if (pp && pp.length < 12) return err(400, "Payout API password must be at least 12 characters");
+    if (pp) {
+      if (!pu) return err(400, "Payout API username is required");
+      upd["payout_username"] = pu; upd["payout_password_hash"] = await sha256Hex(pp);
+    } else if (pu && ((await settings()) as any).payout_password_hash) upd["payout_username"] = pu;
     await q(db.from("site_settings").update(upd).eq("id", "singleton"));
     return ok({ success: true });
   }

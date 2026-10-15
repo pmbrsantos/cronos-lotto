@@ -21,7 +21,7 @@ function SettingsPage() {
     const body: Record<string, unknown> = {};
     for (const [k, v] of new FormData(e.currentTarget).entries()) {
       const orig = s[k];
-      if (/mnemonic/i.test(k) && !v) continue; // keep existing secret
+      if (/mnemonic|password/i.test(k) && !v) continue; // keep existing secret
       body[k] = typeof orig === "number" ? Number(v) : typeof orig === "boolean" ? v === "true" : v;
     }
     try { await adminFetch("/api/admin/site-settings", { method: "PUT", body }); toast.success("Settings saved"); qc.invalidateQueries({ queryKey: ["admin", "site-settings"] }); }
@@ -34,7 +34,7 @@ function SettingsPage() {
       <ListState q={q}>
         <form onSubmit={save} className="grid gap-4 rounded-xl border bg-card p-5 sm:grid-cols-2">
           {fields.map(([k, v]) => {
-            const secret = /mnemonic|secret|key/i.test(k);
+            const secret = /mnemonic|secret|key|password/i.test(k);
             return (
               <label key={k} className="text-sm">
                 <span className="mb-1 block font-medium">{label(k)}</span>

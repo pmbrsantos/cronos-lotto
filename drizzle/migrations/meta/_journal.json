@@ -50,6 +50,13 @@
       "when": 1792069146909,
       "tag": "0006_claim_deadline_30_days",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792080646332,
+      "tag": "0007_payout_credentials",
+      "breakpoints": true
     }
   ]
 }
