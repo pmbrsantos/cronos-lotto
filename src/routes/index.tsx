@@ -30,7 +30,7 @@ function Index() {
   const latest = useQuery(latestDrawQuery);
   const prizes = useQuery({ ...drawPrizesQuery(latest.data?.id ?? ""), enabled: !!latest.data });
   const counts = (m: number) => prizes.data?.filter((p) => p.matchCount === m).length ?? 0;
-  const winners = (prizes.data ?? []).filter((p) => p.matchCount >= 3).sort((a, b) => Number(b.amount) - Number(a.amount)).slice(0, 6);
+  const winners = (prizes.data ?? []).filter((p) => p.matchCount >= 2).sort((a, b) => Number(b.amount) - Number(a.amount)).slice(0, 6);
 
   return (
     <>
