@@ -6,10 +6,14 @@ export const Route = createFileRoute("/api/public/jobs/$job")({
   server: {
     handlers: {
       POST: async ({ request, params }) => {
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data: token } = await (supabaseAdmin as any).rpc("lotto_job_token");
-        const given = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1];
-        if (!token || given !== token) return new Response("Unauthorized", { status: 401 });
+        const { authenticateCronRequest } = await import("@/integrations/supabase/cron-auth");
+        const managedFail = await authenticateCronRequest(request);
+        if (managedFail) {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { data: token } = await (supabaseAdmin as any).rpc("lotto_job_token");
+          const given = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1];
+          if (!token || given !== token) return managedFail;
+        }
         const lotto = await import("@/lib/lotto.server");
         try {
           if (params.job === "sync") {
