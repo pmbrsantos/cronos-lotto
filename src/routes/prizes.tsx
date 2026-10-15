@@ -137,7 +137,11 @@ function Prizes() {
                   <div><div className="text-sm font-medium">{p.tierName}</div><div className="text-xs text-muted-foreground">{fmtDate(p.createdAt)}</div></div>
                   <div className="text-right">
                     <div className="font-semibold text-primary">{fmtCRO(p.amount)}</div>
-                    <div className={cn("text-[10px] font-bold tracking-wider", p.status === "CLAIMED" ? "text-success" : "text-muted-foreground")}>{p.status}</div>
+                    {p.status === "PAID" && p.txHash ? (
+                      <a href={`https://www.mintscan.io/cryptoorgchain/txs/${p.txHash}`} target="_blank" rel="noreferrer" className="text-[10px] font-bold tracking-wider text-success underline">PAID</a>
+                    ) : (
+                      <div className={cn("text-[10px] font-bold tracking-wider", p.status === "PAID" || p.status === "CLAIMED" ? "text-success" : "text-muted-foreground")}>{p.status}</div>
+                    )}
                   </div>
                 </div>
               ))}
