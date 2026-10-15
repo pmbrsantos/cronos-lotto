@@ -28,7 +28,7 @@ const FAQ = [
   ["How are winning numbers generated?", "Winning numbers are generated using a provably fair random number generation process on the blockchain. This ensures complete transparency and prevents any manipulation."],
   ["What happens if no one wins the jackpot?", "Any part of the pool that isn't won rolls over to the next draw, making it even bigger. This continues until someone wins."],
   ["Can I choose my own numbers?", "Numbers are automatically assigned to ensure fairness and randomness. This prevents any bias in number selection."],
-  ["How long do I have to claim my prize?", "Winners have 90 days from the draw date to claim their prize. After this period, unclaimed prizes may be rolled into future draws."],
+  ["How long do I have to claim my prize?", "Winners have 30 days from the draw date to claim their prize. After this period, unclaimed prizes may be rolled into future draws."],
   ["Which validator should I stake with?", "Stake with our official CRO Lotto validator, CROnquerorsNode. Any CRO staked with this validator will automatically generate lottery tickets."],
   ["How many tickets can I have?", "There is no limit. For every 200 CRO staked, you receive 1 ticket. The more you stake, the more tickets you receive."],
 ] as const;
@@ -69,7 +69,7 @@ function HowItWorks() {
         <Panel>
           <h2 className="text-xl font-bold">Draws & Claims</h2>
           <p className="mt-3 text-muted-foreground">Draws happen every Thursday at 9PM UTC. Winning numbers are generated with a provably fair on-chain process, verifiable on the Cronos blockchain.</p>
-          <p className="mt-3 text-muted-foreground">Winners are detected automatically after each draw. You have 90 days from the draw date to claim your prize.</p>
+          <p className="mt-3 text-muted-foreground">Winners are detected automatically after each draw. You have 30 days from the draw date to claim your prize.</p>
         </Panel>
         <Panel>
           <h2 className="text-xl font-bold">Frequently Asked Questions</h2>

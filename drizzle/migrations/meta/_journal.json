@@ -43,6 +43,13 @@
       "when": 1792063333142,
       "tag": "0005_sequential_draw_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792069146909,
+      "tag": "0006_claim_deadline_30_days",
+      "breakpoints": true
     }
   ]
 }
