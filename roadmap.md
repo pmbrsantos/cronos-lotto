@@ -1,0 +1,2 @@
+- [ ] Replace migrated zero prize pools with each draw's paid-prize total and verify.
+- [ ] Update Validator page wording to Cronos POS Validator and verify.

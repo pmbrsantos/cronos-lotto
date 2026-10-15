@@ -8,9 +8,11 @@ export const Route = createFileRoute("/validator")({
   head: () => ({
     meta: [
       { title: "Our Validator: CROnquerorsNode — CRO Lotto" },
-      { name: "description", content: "Stake CRO with CROnquerorsNode, the Cronos validator powering CRO Lotto. 5% commission, auto-restaking, weekly free lottery." },
+      { name: "description", content: "Stake CRO with CROnquerorsNode, the Cronos POS Validator powering CRO Lotto. 5% commission, auto-restaking, weekly free lottery." },
       { property: "og:title", content: "CROnquerorsNode — CRO Lotto Validator" },
       { property: "og:description", content: "Meet the validator powering CRO Lotto and start staking." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Validator,
@@ -40,7 +42,7 @@ function Validator() {
         <Panel className="text-center">
           <span className="bg-gold mx-auto grid h-16 w-16 place-items-center rounded-2xl text-primary-foreground"><ShieldCheck className="h-8 w-8" /></span>
           <h2 className="mt-4 text-2xl font-bold">CROnquerorsNode</h2>
-          <p className="text-muted-foreground">Cronos Validator</p>
+          <p className="text-muted-foreground">Cronos POS Validator</p>
           <a href={STAKE_URL} target="_blank" rel="noreferrer" className="bg-gold shadow-gold mt-6 inline-flex items-center gap-2 rounded-xl px-6 py-3 font-semibold text-primary-foreground">
             Stake Now <ExternalLink className="h-4 w-4" />
           </a>
