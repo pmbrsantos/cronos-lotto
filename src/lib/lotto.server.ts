@@ -373,13 +373,21 @@ export async function handle(r: Req): Promise<Res> {
   }
   if (GET && m("/api/admin/site-settings")) {
     const s = await settings();
-    return ok({ settings: { ticketCost: num(s.ticket_cost), minimumPrize: num(s.minimum_prize), jackpotWalletAddress: s.jackpot_wallet_address, hotWalletAddress: s.hot_wallet_address, validatorAddress: s.validator_address, validatorMoniker: s.validator_moniker, chainRestUrl: s.chain_rest_url } });
+    const x: any = s;
+    return ok({ settings: { ticketCost: num(s.ticket_cost), minimumPrize: num(s.minimum_prize), jackpotWalletAddress: s.jackpot_wallet_address, hotWalletAddress: s.hot_wallet_address, validatorAddress: s.validator_address, validatorMoniker: s.validator_moniker, chainRestUrl: s.chain_rest_url, payoutApiUsername: x.payout_username ?? process.env["PAYOUT_USERNAME"] ?? "", payoutApiPassword: "" } });
   }
   if (method === "PUT" && m("/api/admin/site-settings")) {
     const b = r.body ?? {};
     const map: Record<string, string> = { ticketCost: "ticket_cost", minimumPrize: "minimum_prize", jackpotWalletAddress: "jackpot_wallet_address", hotWalletAddress: "hot_wallet_address", validatorAddress: "validator_address", validatorMoniker: "validator_moniker", chainRestUrl: "chain_rest_url" };
     const upd: Record<string, unknown> = { updated_at: new Date().toISOString() };
     for (const [k, c] of Object.entries(map)) if (k in b) upd[c] = b[k] === "" ? null : b[k];
+    const pu = typeof b.payoutApiUsername === "string" ? b.payoutApiUsername.trim() : "";
+    const pp = typeof b.payoutApiPassword === "string" ? b.payoutApiPassword : "";
+    if (pp && pp.length < 12) return err(400, "Payout API password must be at least 12 characters");
+    if (pp) {
+      if (!pu) return err(400, "Payout API username is required");
+      upd["payout_username"] = pu; upd["payout_password_hash"] = await sha256Hex(pp);
+    } else if (pu && (s0(await settings()).payout_password_hash)) upd["payout_username"] = pu;
     await q(db.from("site_settings").update(upd).eq("id", "singleton"));
     return ok({ success: true });
   }
