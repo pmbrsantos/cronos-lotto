@@ -80,10 +80,12 @@ export const TIERS = [
   { match: 2, name: "Bronze", share: "1/27,171" },
 ];
 
+// Visitor's own number style (from their browser/phone language); en-US during server render.
+const LOCALE = typeof navigator !== "undefined" ? navigator.language : "en-US";
 export const tierLabel = (m: number) => TIERS.find((t) => t.match === m)?.name ?? `${m} Match`;
 export const fmtCRO = (v: string | number, d = 2) =>
-  `${Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })} CRO`;
-export const fmtNum = (v: number) => v.toLocaleString("en-US");
+  `${Number(v).toLocaleString(LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d })} CRO`;
+export const fmtNum = (v: number) => v.toLocaleString(LOCALE);
 export const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString("en-US", {
     timeZone: "UTC", year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit",
