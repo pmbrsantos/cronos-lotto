@@ -387,7 +387,7 @@ export async function handle(r: Req): Promise<Res> {
     if (pp) {
       if (!pu) return err(400, "Payout API username is required");
       upd["payout_username"] = pu; upd["payout_password_hash"] = await sha256Hex(pp);
-    } else if (pu && (s0(await settings()).payout_password_hash)) upd["payout_username"] = pu;
+    } else if (pu && ((await settings()) as any).payout_password_hash) upd["payout_username"] = pu;
     await q(db.from("site_settings").update(upd).eq("id", "singleton"));
     return ok({ success: true });
   }
