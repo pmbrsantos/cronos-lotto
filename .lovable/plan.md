@@ -1,24 +1,22 @@
 # Connect the payout script to the new site
 
-## Current state
-- The site already has the two payout addresses the script uses, at the same paths as the old server:
-  - `GET  https://cronoslotto.com/api/public/lotto/admin/lotto/prizes/not-completed` lists claimed, unpaid prizes grouped by wallet
-  - `POST https://cronoslotto.com/api/public/lotto/admin/lotto/prizes/complete` with `{ "draw_prizes_ids": [...], "tx_hash": "..." }` marks them paid
-- Both use a username and password (Basic auth). **That username and password haven't been saved on the site yet**, so right now every request from the script is refused.
+## What the script does (from index.ts)
+- Logs in to the lotto site with `configuration.tedlotto.server`, `username` and `password` (or `HTTP_PASSWORD`).
+- Fetches claimed prizes with `lottoApi.getPrizesToBePaid(...)`, pays each wallet, then reports back with `lottoApi.flagAsPaid(...)`.
+- Calls the old site directly at line 58: `https://lotto.tedcrypto.io/api/wallet/stake?address=...`.
 
-## What I will do
-1. Ask you to save two secrets securely: **PAYOUT_USERNAME** and **PAYOUT_PASSWORD**. You can reuse the ones the script already has, so the script's login settings stay the same.
-2. Test both addresses with those details, using an empty test run that doesn't mark any real prize as paid.
+## Site side (I will do)
+1. Ask you to save **PAYOUT_USERNAME** and **PAYOUT_PASSWORD** in a secure form. They aren't saved yet, so the site refuses the script for now. Use the same values that are in the script's config.
+2. Check the exact web addresses the script calls. They live in the `TedLottoApi` class, which wasn't in the file you sent. Please also send that file (the lotto API client in `lotto-scripts/src`). I'll make the site answer those addresses exactly, so the script itself doesn't need code changes.
+3. Make sure the site accepts the stake refresh the script sends after each payment. If the script doesn't need it, you can skip this.
+4. Test with your login details without marking any real prize as paid.
 
 ## Your changes on the payout server
-- The cron line stays exactly as it is.
-- In the script's settings (usually `/home/cronquerors/lotto-scripts/.env`, or the lotto/cryptoorgchain config), change the lotto API base address:
-  - from: `https://lotto-cro.tedcrypto.io`
-  - to: `https://cronoslotto.com/api/public/lotto`
-- If you change the username or password, update those settings too.
-- Test it once by hand: `cd /home/cronquerors/lotto-scripts && ts-node src/index.ts cryptoorgchain`. Then check `send_prize.log`, and check Admin → Prizes, where paid prizes show their transaction.
-- The mnemonic and payout wallet stay on your server only.
+- The cron line stays the same.
+- In the script's config, set `tedlotto.server` to `https://cronoslotto.com/api/public/lotto`. Keep the username and password the same as the secrets.
+- In `index.ts` line 58, replace `https://lotto.tedcrypto.io` with `https://cronoslotto.com/api/public/lotto`, or remove that call.
+- Run it once by hand: `cd /home/cronquerors/lotto-scripts && ts-node src/index.ts cryptoorgchain`. Then check `send_prize.log` and Admin → Prizes.
+- The mnemonic and wallet stay on your server.
 
-## Before you go live
-- Publish first, so the new addresses are live on cronoslotto.com.
-- Turn off the old server's payout source, so prizes aren't paid twice from two lists. 319 old pending prizes were imported, so already-paid ones aren't repeated.
+## Before going live
+- Publish first. Then switch off the old site's payout list, so no prize is paid twice.
