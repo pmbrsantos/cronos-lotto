@@ -472,7 +472,7 @@ async function walletPrizes(address: string) {
   const claimable = all.filter((x: any) => x.status === "PENDING" && Date.parse(x.expires_at) > now);
   const expiring = claimable.filter((x: any) => Date.parse(x.expires_at) <= soon);
   const sum = (l: any[]) => String(l.reduce((t, x) => t + num(x.amount), 0));
-  const shape = (x: any) => ({ id: x.id, drawId: x.draw_id, matchCount: x.match_count, tierName: TIER[x.match_count], amount: String(x.amount), status: x.status, expiresAt: x.expires_at, claimedAt: x.claimed_at, createdAt: x.created_at, isExpiringSoon: Date.parse(x.expires_at) <= soon });
+  const shape = (x: any) => ({ id: x.id, drawId: x.draw_id, matchCount: x.match_count, tierName: TIER[x.match_count], amount: String(x.amount), status: x.status === "CLAIMED" && x.paid_at ? "PAID" : x.status, txHash: x.transaction_hash ?? null, paidAt: x.paid_at ?? null, expiresAt: x.expires_at, claimedAt: x.claimed_at, createdAt: x.created_at, isExpiringSoon: Date.parse(x.expires_at) <= soon });
   return {
     wallet: { id: w.id, address, stakeAmount: String(w.stake_amount) },
     stats: { totalPrizes: all.length, totalWon: sum(all), totalClaimed: sum(all.filter((x: any) => x.status === "CLAIMED")), pendingCount: claimable.length, pendingAmount: sum(claimable), expiringCount: expiring.length, expiringAmount: sum(expiring) },
