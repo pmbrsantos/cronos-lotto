@@ -122,6 +122,8 @@ export type Database = {
           id: string
           jackpot_wallet_address: string | null
           minimum_prize: number
+          payout_password_hash: string | null
+          payout_username: string | null
           ticket_cost: number
           updated_at: string
           validator_address: string | null
@@ -134,6 +136,8 @@ export type Database = {
           id?: string
           jackpot_wallet_address?: string | null
           minimum_prize?: number
+          payout_password_hash?: string | null
+          payout_username?: string | null
           ticket_cost?: number
           updated_at?: string
           validator_address?: string | null
@@ -146,6 +150,8 @@ export type Database = {
           id?: string
           jackpot_wallet_address?: string | null
           minimum_prize?: number
+          payout_password_hash?: string | null
+          payout_username?: string | null
           ticket_cost?: number
           updated_at?: string
           validator_address?: string | null
