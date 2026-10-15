@@ -73,11 +73,11 @@ export const drawPrizesQuery = (drawId: string) =>
   });
 
 export const TIERS = [
-  { match: 6, name: "Super Jackpot", share: "1/1.08 (split)" },
-  { match: 5, name: "Jackpot", share: "1/13.65 (split)" },
-  { match: 4, name: "Gold", share: "1/274" },
-  { match: 3, name: "Silver", share: "1/5,450" },
-  { match: 2, name: "Bronze", share: "1/27,171" },
+  { match: 6, name: "Super Jackpot", share: "1/1.08 (split)", divisor: 1.08 },
+  { match: 5, name: "Jackpot", share: "1/13.65 (split)", divisor: 13.65 },
+  { match: 4, name: "Gold", share: "1/274", divisor: 274 },
+  { match: 3, name: "Silver", share: "1/5,450", divisor: 5450 },
+  { match: 2, name: "Bronze", share: "1/27,171", divisor: 27171 },
 ];
 
 // Visitor's own number style (from their browser/phone language); en-US during server render.

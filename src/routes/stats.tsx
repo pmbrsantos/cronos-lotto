@@ -37,7 +37,7 @@ function Stats() {
               <div key={t.match}>
                 <div className="flex justify-between text-sm"><span>{t.name} ({t.match}/6)</span><span className="font-semibold">{t.share}</span></div>
                 <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-secondary">
-                  <div className="bg-gold h-full rounded-full" style={{ width: `max(${t.share}, 1%)` }} />
+                  <div className="bg-gold h-full rounded-full" style={{ width: `${Math.max(100 / t.divisor, 1)}%` }} />
                 </div>
               </div>
             ))}
