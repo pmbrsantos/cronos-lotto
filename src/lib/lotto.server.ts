@@ -137,12 +137,27 @@ async function adminUser(h: Headers) {
   return { user: data.user, role };
 }
 
-function payoutAuthorized(h: Headers) {
-  const u = process.env["PAYOUT_USERNAME"], p = process.env["PAYOUT_PASSWORD"];
-  if (!u || !p) return false;
+async function sha256Hex(v: string) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Admin-set login (stored hashed) wins; otherwise the PAYOUT_* secrets.
+async function payoutAuthorized(h: Headers) {
   const m = /^Basic (.+)$/.exec(h.get("authorization") ?? "");
   if (!m) return false;
-  try { return atob(m[1]!) === `${u}:${p}`; } catch { return false; }
+  let given: string;
+  try { given = atob(m[1]!); } catch { return false; }
+  const i = given.indexOf(":");
+  if (i < 0) return false;
+  const gu = given.slice(0, i), gp = given.slice(i + 1);
+  const s: any = await settings();
+  if (s.payout_username && s.payout_password_hash) {
+    return gu === s.payout_username && (await sha256Hex(gp)) === s.payout_password_hash;
+  }
+  const u = process.env["PAYOUT_USERNAME"], p = process.env["PAYOUT_PASSWORD"];
+  if (!u || !p) return false;
+  return gu === u && gp === p;
 }
 
 async function walletByAddress(address: string) {
@@ -307,7 +322,7 @@ export async function handle(r: Req): Promise<Res> {
 
   // ----- payout script (basic auth) -----
   if (path.startsWith("/admin/lotto/")) {
-    if (!payoutAuthorized(r.headers)) return err(401, "Unauthorized");
+    if (!(await payoutAuthorized(r.headers))) return err(401, "Unauthorized");
     if (GET && m("/admin/lotto/prizes/not-completed")) {
       const rows = await q(db.from("prizes").select("id,amount,wallets(address)").eq("status", "CLAIMED").is("paid_at", null));
       const by: Record<string, { wallet: string; prizes: { id: string; prize: string }[]; total: number }> = {};
