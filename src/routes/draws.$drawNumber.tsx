@@ -37,6 +37,8 @@ function DrawDetail() {
             <Balls numbers={draw.data.winningNumbersArray} />
             <div className="mt-8 text-sm text-muted-foreground">Total Prize Pool</div>
             <div className="text-gold text-3xl font-bold">{fmtCRO(draw.data.prizePool)}</div>
+            <div className="mt-4 text-sm text-muted-foreground">Total Prizes Paid</div>
+            <div className="text-2xl font-bold">{fmtCRO(draw.data.totalPaid ?? 0)}</div>
           </Panel>
 
           <Panel className="mt-6">

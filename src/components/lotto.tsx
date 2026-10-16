@@ -54,8 +54,13 @@ export function DrawRow({ draw }: { draw: Draw }) {
         </div>
       </div>
       <Balls numbers={draw.winningNumbersArray} size="sm" />
-      <div className="flex items-center justify-between gap-2 sm:justify-end">
-        <span className="font-semibold text-primary">{fmtCRO(draw.prizePool)}</span>
+      <div className="flex items-center justify-between gap-3 sm:justify-end">
+        <div className="text-left sm:text-right">
+          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Prize Pool</div>
+          <div className="font-semibold text-primary">{fmtCRO(draw.prizePool)}</div>
+          <div className="mt-1 text-[10px] uppercase tracking-wider text-muted-foreground">Prizes Paid</div>
+          <div className="text-sm font-semibold">{fmtCRO(draw.totalPaid ?? 0)}</div>
+        </div>
         <ChevronRight className="h-4 w-4 text-muted-foreground" />
       </div>
     </Link>
