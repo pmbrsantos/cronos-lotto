@@ -17,11 +17,11 @@ The new system only uses the 5 CRO as a **floor**. Silver (pool/5,450 ≈ 4.3 CR
 2. **Fix draw #2488:** recalculate its 8 Silver prizes with the new rule (about 9.31 CRO each), unless they are already paid.
 3. **Draw History page:** each draw shows Total Prizes Paid next to Total Prize Pool.
 4. **Draw detail page:** Total Prizes Paid appears under Total Prize Pool.
-   - "Paid" means the prizes actually paid out. Prizes that are pending, only claimed, or expired don't count.
+   - Total Prizes Paid is the sum of every prize awarded in that draw, whether it's pending, claimed or already paid.
 5. Update the "How it works" wording if it describes the minimum as a floor.
 
 ## Technical details
 - Migration: rewrite `lotto_run_draw` so amount = `minimum_prize` for mc=2, and `minimum_prize + pool/divisor` (divided by holder count for 5 and 6) for mc≥3. The tier divisors stay as they are.
 - Data fix for draw #2488: an UPDATE on prizes where match_count=3 and paid_at is null.
-- Add `totalPaid` (sum of amount where paid_at is not null) to the draw payloads in `lotto.server.ts` (list, latest, by number), and to the `Draw` type. Render it in `DrawRow` and `draws.$drawNumber.tsx`.
+- Add `totalPaid` (sum of all prize amounts for the draw, any status) to the draw payloads in `lotto.server.ts` (list, latest, by number), and to the `Draw` type. Render it in `DrawRow` and `draws.$drawNumber.tsx`.
 - Add a vitest for the prize rule: Bronze is 5, Silver with a 22,719 pool is about 9.17, and Gold is about 87.9.
