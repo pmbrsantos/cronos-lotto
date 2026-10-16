@@ -11,6 +11,7 @@ export type Draw = {
   winningNumbers: string;
   winningNumbersArray: number[];
   prizePool: string;
+  totalPaid?: string;
   executedAt: string;
 };
 export type Prize = {

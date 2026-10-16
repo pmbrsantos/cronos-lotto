@@ -124,6 +124,7 @@ export function runDraw() {
 const drawJson = (d: any) => ({
   id: d.id, drawNumber: d.draw_number, winningNumbers: d.winning_numbers, winningNumbersArray: toArr(d.winning_numbers),
   prizePool: String(d.prize_pool), executedAt: d.executed_at,
+  totalPaid: String((d.prizes ?? []).reduce((s: number, p: any) => s + Number(p.amount), 0)),
 });
 
 // ---------- auth ----------
@@ -250,16 +251,16 @@ export async function handle(r: Req): Promise<Res> {
   if (GET && m("/config/jackpot")) return ok({ jackpot: await jackpotInfo() });
   if (GET && m("/config/stats/overview")) return ok({ stats: await overview() });
   if (GET && m("/draws/latest")) {
-    const d = await q(db.from("draws").select("*").order("draw_number", { ascending: false }).limit(1).maybeSingle());
+    const d = await q(db.from("draws").select("*, prizes(amount)").order("draw_number", { ascending: false }).limit(1).maybeSingle());
     return d ? ok({ draw: drawJson(d) }) : err(404, "No draws yet");
   }
   if (GET && m("/draws")) {
     const limit = Math.min(100, num(query.get("limit") || 20)), offset = num(query.get("offset"));
-    const rows = await q(db.from("draws").select("*").order("draw_number", { ascending: false }).range(offset, offset + limit - 1));
+    const rows = await q(db.from("draws").select("*, prizes(amount)").order("draw_number", { ascending: false }).range(offset, offset + limit - 1));
     return ok({ draws: rows.map(drawJson) });
   }
   if (GET && (p = m("/draws/number/:n"))) {
-    const d = await q(db.from("draws").select("*").eq("draw_number", num(p["n"])).maybeSingle());
+    const d = await q(db.from("draws").select("*, prizes(amount)").eq("draw_number", num(p["n"])).maybeSingle());
     return d ? ok({ draw: drawJson(d) }) : err(404, "Draw not found");
   }
   if (GET && (p = m("/prizes/draw/:id"))) {
