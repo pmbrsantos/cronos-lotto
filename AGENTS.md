@@ -19,3 +19,4 @@
 
 - Admin access uses Google sign-in only; admins are pre-registered by email (auth user without password) plus a user_roles row, and the first signed-in Google account can claim SUPER_ADMIN when no admins exist — avoids password management.
 - App-managed connection settings use write-only masked Admin fields; payout passwords remain hashed and the public wallet provider ID is fetched from a narrow configuration endpoint before client initialization — allows configuration without leaking private credentials. Platform-managed backend and scheduler credentials stay in managed secret storage.
+- Admin leaf routes share a metadata helper while retaining their own head definitions — keeps private pages uniquely titled and excluded from indexing.
