@@ -1,4 +1,4 @@
 - [x] Replace migrated zero prize pools with each draw's paid-prize total and verify.
 - [x] Update Validator page wording to Cronos POS Validator and verify.
-- [ ] Add masked Admin configuration for payout credentials and Reown, preserving existing values.
-- [ ] Verify settings updates, access restrictions and wallet configuration; run tests.
+- [x] Add masked Admin configuration for payout credentials and Reown, preserving existing values.
+- [x] Verify settings updates, access restrictions and wallet configuration; run tests.
