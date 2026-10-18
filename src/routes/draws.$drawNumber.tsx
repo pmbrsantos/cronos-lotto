@@ -13,6 +13,8 @@ export const Route = createFileRoute("/draws/$drawNumber")({
       { name: "description", content: `Winning numbers, prize breakdown and winners for CRO Lotto draw #${params.drawNumber}.` },
       { property: "og:title", content: `Draw #${params.drawNumber} — CRO Lotto` },
       { property: "og:description", content: `Results of CRO Lotto draw #${params.drawNumber}.` },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: DrawDetail,

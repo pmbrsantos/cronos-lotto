@@ -7,14 +7,14 @@ import { sha256 } from "@noble/hashes/sha256";
 import { ripemd160 } from "@noble/hashes/ripemd160";
 import { base64, bech32 } from "@scure/base";
 
-const mocks = vi.hoisted(() => ({ request: vi.fn(), off: vi.fn(), on: vi.fn() }));
+const mocks = vi.hoisted(() => ({ request: vi.fn(), off: vi.fn(), on: vi.fn(), init: vi.fn() }));
 vi.mock("./wallets/polyfill", () => ({}));
-vi.mock("@walletconnect/sign-client", () => ({ SignClient: { init: async () => ({
+vi.mock("@walletconnect/sign-client", () => ({ SignClient: { init: async (options: unknown) => { mocks.init(options); return ({
   on: vi.fn(), session: { keys: ["test-topic"], getAll: () => [] },
   connect: async () => ({ uri: "wc:test", approval: async () => ({ topic: "test-topic", namespaces: { cosmos: { accounts: [`cosmos:crypto-org-chain-mainnet-1:${address}`] } } }) }),
   request: mocks.request,
   core: { relayer: { connected: true, on: mocks.on, off: mocks.off } },
-}) } }));
+}); } } }));
 
 // Ephemeral test key only; never used on chain.
 const key = new Uint8Array(32).fill(7);
@@ -31,6 +31,7 @@ describe("WalletConnect signing", () => {
   beforeEach(() => {
     vi.stubGlobal("window", { location: { origin: "http://localhost:8080" } });
     vi.stubGlobal("localStorage", { getItem: vi.fn() });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ projectId: "a".repeat(32) }) }));
     mocks.request.mockReset();
     mocks.off.mockClear();
   });
@@ -41,6 +42,7 @@ describe("WalletConnect signing", () => {
     mocks.request.mockImplementation(async ({ request }) => ({ signed: request.params.signDoc, signature: signatureFor(request.params.signDoc) }));
     const wc = await import("./walletconnect");
     await wc.connectWc(() => {});
+    expect(mocks.init).toHaveBeenCalledWith(expect.objectContaining({ projectId: "a".repeat(32) }));
     const result = await wc.signWc(address, message);
     expect(result.scheme).toBe("amino-proof");
     expect(result.signed).toEqual(aminoProofDoc(address, message));

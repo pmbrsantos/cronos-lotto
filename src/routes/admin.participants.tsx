@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { adminHead } from "@/lib/admin-head";
 import { useQueryClient } from "@tanstack/react-query";
 import { Ban, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -6,7 +7,7 @@ import { adminFetch } from "@/lib/admin";
 import { AdminTable, AdminTitle, Badge, Btn, ListState, fmtD, statusTone, useAdminList } from "@/components/admin";
 import { fmtCRO } from "@/lib/api";
 
-export const Route = createFileRoute("/admin/participants")({ staticData: { sitemap: false }, component: Participants });
+export const Route = createFileRoute("/admin/participants")({ staticData: { sitemap: false }, head: () => adminHead("Participants"), component: Participants });
 
 function Participants() {
   const q = useAdminList("wallets", "/api/admin/wallets", { limit: "200" });

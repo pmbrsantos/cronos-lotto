@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { adminHead } from "@/lib/admin-head";
 import { toNums } from "@/lib/admin";
 import { AdminTable, AdminTitle, ListState, useAdminList } from "@/components/admin";
 import { Balls } from "@/components/lotto";
 import { fmtCRO, fmtDate } from "@/lib/api";
 
-export const Route = createFileRoute("/admin/draws")({ staticData: { sitemap: false }, component: Draws });
+export const Route = createFileRoute("/admin/draws")({ staticData: { sitemap: false }, head: () => adminHead("Draws"), component: Draws });
 
 function Draws() {
   const q = useAdminList("draws", "/api/admin/draws", { limit: "100" });

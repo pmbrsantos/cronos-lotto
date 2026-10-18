@@ -12,6 +12,8 @@ export const Route = createFileRoute("/draws/")({
       { name: "description", content: "Browse every past CRO Lotto draw, winning numbers and prize pools." },
       { property: "og:title", content: "Draw History — CRO Lotto" },
       { property: "og:description", content: "All past CRO Lotto draws with winning numbers and prize pools." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Draws,

@@ -12,6 +12,8 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "CRO Lotto is a no-loss lottery on the Cronos network. Stake CRO with our validator and earn lottery tickets automatically." },
       { property: "og:title", content: "CRO Lotto - No-Loss Lottery on Cronos" },
       { property: "og:description", content: "Stake CRO, earn tickets, win prizes. Your stake is never at risk." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Index,
