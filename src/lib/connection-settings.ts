@@ -2,7 +2,7 @@ export const CONFIGURED_MASK = "*********";
 export const CONNECTION_FIELDS = ["payoutApiUsername", "payoutApiPassword", "reownProjectId"] as const;
 
 type ConnectionSettings = { payout_username?: string | null; payout_password_hash?: string | null; reown_project_id?: string | null };
-type PayoutFallback = { username?: string; password?: string };
+type PayoutFallback = { username?: string | undefined; password?: string | undefined };
 
 export function maskedConnections(s: ConnectionSettings, fallback: PayoutFallback) {
   return {
@@ -13,7 +13,7 @@ export function maskedConnections(s: ConnectionSettings, fallback: PayoutFallbac
 }
 
 export async function connectionUpdates(body: Record<string, unknown>, s: ConnectionSettings, fallback: PayoutFallback) {
-  const update: Record<string, string> = {};
+  const update: { payout_username?: string; payout_password_hash?: string; reown_project_id?: string } = {};
   const replacement = (key: string) => {
     const v = body[key];
     if (v == null || v === "" || v === CONFIGURED_MASK) return "";
