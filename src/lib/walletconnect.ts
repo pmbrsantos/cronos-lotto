@@ -4,7 +4,6 @@ import appLogo from "@/assets/cro-lotto-wallet-logo.png.asset.json";
 import { aminoProofDoc } from "./wallet-proof";
 
 export const CHAIN_ID = "crypto-org-chain-mainnet-1";
-const PROJECT_ID = "11ff793315398d8bbb56c6e6991f4121";
 const WC_CHAIN = `cosmos:${CHAIN_ID}`;
 export type PhoneApp = "ult" | "keplr";
 
@@ -19,8 +18,12 @@ async function client() {
     clientPromise = (async () => {
       await import("./wallets/polyfill");
       const { SignClient } = await import("@walletconnect/sign-client");
+      const response = await fetch("/api/public/lotto/config/walletconnect", { cache: "no-store" });
+      if (!response.ok) throw new Error("Wallet connection settings are unavailable. Please try again.");
+      const config: { projectId?: string } = await response.json();
+      if (!config.projectId || !/^[0-9a-fA-F]{32}$/.test(config.projectId)) throw new Error("Wallet connections are not configured.");
       const c = await SignClient.init({
-        projectId: PROJECT_ID,
+        projectId: config.projectId,
         metadata: {
           name: "CRO Lotto",
           description: "CRO Lotto — Cronos lottery",
