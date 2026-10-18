@@ -11,6 +11,8 @@ export const Route = createFileRoute("/how-it-works")({
       { name: "description", content: "Learn how CRO Lotto tickets, draws, prize tiers and claims work on Cronos." },
       { property: "og:title", content: "How It Works — CRO Lotto" },
       { property: "og:description", content: "Stake 200 CRO, get 1 ticket. Match numbers to win — your stake is never at risk." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: HowItWorks,

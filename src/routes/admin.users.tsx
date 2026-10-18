@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { adminHead } from "@/lib/admin-head";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
@@ -7,7 +8,7 @@ import { adminFetch } from "@/lib/admin";
 import { AdminTable, AdminTitle, Badge, Btn, ListState, statusTone, useAdminList } from "@/components/admin";
 import { shortAddr } from "@/lib/api";
 
-export const Route = createFileRoute("/admin/users")({ staticData: { sitemap: false }, component: Users });
+export const Route = createFileRoute("/admin/users")({ staticData: { sitemap: false }, head: () => adminHead("Admin Users"), component: Users });
 
 function Users() {
   const q = useAdminList("users", "/api/admin/users");

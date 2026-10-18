@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { adminHead } from "@/lib/admin-head";
 import { useQuery } from "@tanstack/react-query";
 import { Calendar, Hash, Ticket, Trophy, Users, Dices } from "lucide-react";
 import { adminFetch } from "@/lib/admin";
@@ -6,7 +7,7 @@ import { AdminTitle, ListState } from "@/components/admin";
 import { StatCard } from "@/components/lotto";
 import { fmtNum } from "@/lib/api";
 
-export const Route = createFileRoute("/admin/")({ staticData: { sitemap: false }, component: Dashboard });
+export const Route = createFileRoute("/admin/")({ staticData: { sitemap: false }, head: () => adminHead("Overview"), component: Dashboard });
 
 function Dashboard() {
   const q = useQuery({ queryKey: ["admin", "overview"], queryFn: () => adminFetch("/api/admin/site-settings/stats/overview") });

@@ -16,6 +16,8 @@ export const Route = createFileRoute("/admin")({
       { property: "og:title", content: "Admin · CRO Lotto" },
       { property: "og:description", content: "CRO Lotto admin panel." },
       { name: "robots", content: "noindex" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AdminLayout,

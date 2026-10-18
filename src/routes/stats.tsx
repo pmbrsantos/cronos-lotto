@@ -12,6 +12,8 @@ export const Route = createFileRoute("/stats")({
       { name: "description", content: "Live CRO Lotto statistics: total draws, active tickets, eligible wallets and prize distribution." },
       { property: "og:title", content: "Statistics — CRO Lotto" },
       { property: "og:description", content: "Overall CRO Lotto performance and metrics." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Stats,

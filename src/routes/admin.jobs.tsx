@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { adminHead } from "@/lib/admin-head";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Dices, RefreshCw } from "lucide-react";
@@ -6,7 +7,7 @@ import { toast } from "sonner";
 import { adminFetch } from "@/lib/admin";
 import { AdminTable, AdminTitle, Badge, Btn, ListState, fmtD, statusTone, useAdminList } from "@/components/admin";
 
-export const Route = createFileRoute("/admin/jobs")({ staticData: { sitemap: false }, component: Jobs });
+export const Route = createFileRoute("/admin/jobs")({ staticData: { sitemap: false }, head: () => adminHead("Jobs"), component: Jobs });
 
 const NAMES: Record<string, string> = { WALLET_STAKE: "Stake sync", DRAW: "Draw", CANCEL_EXPIRED: "Expire prizes" };
 
