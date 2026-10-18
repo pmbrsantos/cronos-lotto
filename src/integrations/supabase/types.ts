@@ -124,6 +124,7 @@ export type Database = {
           minimum_prize: number
           payout_password_hash: string | null
           payout_username: string | null
+          reown_project_id: string
           ticket_cost: number
           updated_at: string
           validator_address: string | null
@@ -138,6 +139,7 @@ export type Database = {
           minimum_prize?: number
           payout_password_hash?: string | null
           payout_username?: string | null
+          reown_project_id?: string
           ticket_cost?: number
           updated_at?: string
           validator_address?: string | null
@@ -152,6 +154,7 @@ export type Database = {
           minimum_prize?: number
           payout_password_hash?: string | null
           payout_username?: string | null
+          reown_project_id?: string
           ticket_cost?: number
           updated_at?: string
           validator_address?: string | null

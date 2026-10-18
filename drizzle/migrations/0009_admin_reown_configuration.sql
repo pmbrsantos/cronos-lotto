@@ -1,0 +1,3 @@
+ALTER TABLE public.site_settings ADD COLUMN reown_project_id text NOT NULL DEFAULT '11ff793315398d8bbb56c6e6991f4121';
+ALTER TABLE public.site_settings ADD CONSTRAINT site_settings_reown_project_id_format CHECK (reown_project_id ~ '^[0-9a-fA-F]{32}$');
+COMMENT ON COLUMN public.site_settings.reown_project_id IS 'Public WalletConnect identifier, editable by authorized admins; masked in admin responses. Not a private API credential.';
