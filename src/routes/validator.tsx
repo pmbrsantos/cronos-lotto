@@ -22,7 +22,7 @@ const WHY = [
   "Long Time Supporter and Ambassador",
   "25y+ Career in IT including Sysadmin",
   "Active in Testnets",
-  "Skin in the game: 3M+ CRO self delegated",
+  "Skin in the game: 3.5M+ CRO self-delegated",
   "Weekly Free Lottery",
   "Automatic Restaking with REStake.App",
   "Reasonable 5% commission",
