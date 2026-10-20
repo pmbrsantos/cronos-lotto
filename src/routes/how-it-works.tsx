@@ -19,7 +19,7 @@ export const Route = createFileRoute("/how-it-works")({
 });
 
 const STEPS = [
-  ["Stake CRO with Our Validator", "Delegate your CRO to our validator. Your stake remains yours and continues to earn staking rewards as usual."],
+  ["Stake CRO with Our Validator", "Delegate your CRO to our validator, or lock it there in a 1, 2 or 4 year tier. Normal and locked stakes both count for tickets, and your CRO keeps earning staking rewards as usual."],
   ["Tickets Are Automatically Generated", "For every 200 CRO you have staked, you receive 1 lottery ticket. Tickets are refreshed each draw cycle based on your current stake."],
   ["Each Ticket Gets 6 Numbers", "Each ticket is assigned 6 numbers from 0 to 15. These numbers are generated fairly for each draw."],
   ["Match Numbers to Win", "When the draw happens, a 6-number winning ticket is drawn. Your ticket wins when its numbers match in order from the first one: 2 in a row for Bronze, up to all 6 for the Super Jackpot."],

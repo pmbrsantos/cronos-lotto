@@ -54,12 +54,19 @@ async function paged<T>(path: string, key: string): Promise<T[]> {
   return out;
 }
 
+async function tierPositions(path: string): Promise<any[]> {
+  try { return await paged<any>(path, "positions"); } catch (e) { console.error("tier positions", e); return []; }
+}
+
 async function lottoStake(address: string): Promise<number> {
   const s = await settings();
   if (!s.validator_address) return 0;
-  const dels = await paged<any>(`/cosmos/staking/v1beta1/delegations/${address}`, "delegation_responses");
-  const d = dels.find((x) => x.delegation.validator_address === s.validator_address);
-  return d ? num(d.balance.amount) / DECIMALS : 0;
+  const [dels, pos] = await Promise.all([
+    paged<any>(`/cosmos/staking/v1beta1/delegations/${address}`, "delegation_responses"),
+    tierPositions(`/chainmain/tieredrewards/v1/positions/${address}`),
+  ]);
+  const { mergeStakes } = await import("./tier-stakes");
+  return mergeStakes(dels, pos, s.validator_address).find((x) => x.address === address)?.amount ?? 0;
 }
 
 export async function jackpotInfo() {
@@ -94,8 +101,12 @@ export function syncAllStakes() {
   return logJob("WALLET_STAKE", async () => {
     const s = await settings();
     if (!s.validator_address) throw new Error("Validator address is not set in Settings");
-    const dels = await paged<any>(`/cosmos/staking/v1beta1/validators/${s.validator_address}/delegations`, "delegation_responses");
-    const snapshot = dels.map((d) => ({ address: d.delegation.delegator_address, amount: num(d.balance.amount) / DECIMALS }));
+    const [dels, pos] = await Promise.all([
+      paged<any>(`/cosmos/staking/v1beta1/validators/${s.validator_address}/delegations`, "delegation_responses"),
+      tierPositions(`/chainmain/tieredrewards/v1/positions`),
+    ]);
+    const { mergeStakes } = await import("./tier-stakes");
+    const snapshot = mergeStakes(dels, pos, s.validator_address);
     await db.from("wallet_challenges").delete().lt("expires_at", new Date(Date.now() - 86_400_000).toISOString());
     return q(db.rpc("lotto_apply_stakes", { snapshot, full_snapshot: true }));
   });
