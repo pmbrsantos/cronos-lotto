@@ -52,6 +52,11 @@ function SettingsPage() {
     <>
       <AdminTitle title="Site Settings" />
       <ListState q={q}>
+        {(() => { const b = s["payoutBot"] as { address?: string | null; balance?: string | null; error?: string } | undefined; return (
+          <div className="mb-6 rounded-xl border bg-card p-4 text-sm">
+            <p className="font-semibold">Payment Bot wallet</p>
+            {b?.address ? <p className="mt-1 break-all font-mono text-xs">{b.address} · {b.balance ?? "?"} CRO</p> : <p className="mt-1 text-muted-foreground">{b?.error ?? "Save a Payment Bot Mnemonic below to set up automatic prize payments."}</p>}
+          </div>); })()}
         <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
           {fields.filter(([k]) => !CONNECTION_FIELDS.some(field => field === k)).map(([k, v]) => {
             const secret = /mnemonic|secret|key|password/i.test(k);
@@ -62,7 +67,7 @@ function SettingsPage() {
                   <select name={k} defaultValue={String(v)} className="w-full rounded-lg border bg-background px-3 py-2"><option value="true">Yes</option><option value="false">No</option></select>
                 ) : (
                   <input name={k} type={secret ? "password" : typeof v === "number" ? "number" : "text"} step="any"
-                    defaultValue={secret ? "" : String(v ?? "")} placeholder={secret ? "Leave empty to keep the current value" : ""}
+                    defaultValue={secret ? "" : String(v ?? "")} placeholder={secret ? (v ? CONFIGURED_MASK : "Not configured") : ""}
                     autoComplete="off" className="w-full rounded-lg border bg-background px-3 py-2 font-mono text-xs" />
                 )}
               </label>

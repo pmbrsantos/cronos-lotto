@@ -44,6 +44,89 @@ export type Database = {
         }
         Relationships: []
       }
+      payout_run_items: {
+        Row: {
+          address: string
+          amount: number
+          draw_number: number | null
+          id: string
+          match_count: number | null
+          prize_id: string
+          run_id: string
+        }
+        Insert: {
+          address: string
+          amount: number
+          draw_number?: number | null
+          id?: string
+          match_count?: number | null
+          prize_id: string
+          run_id: string
+        }
+        Update: {
+          address?: string
+          amount?: number
+          draw_number?: number | null
+          id?: string
+          match_count?: number | null
+          prize_id?: string
+          run_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payout_run_items_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "payout_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payout_runs: {
+        Row: {
+          balance_before: number | null
+          error: string | null
+          fee_basecro: number | null
+          finished_at: string | null
+          id: string
+          prize_count: number
+          signer_address: string | null
+          started_at: string
+          status: string
+          total_amount: number
+          trigger: string
+          tx_hash: string | null
+        }
+        Insert: {
+          balance_before?: number | null
+          error?: string | null
+          fee_basecro?: number | null
+          finished_at?: string | null
+          id?: string
+          prize_count?: number
+          signer_address?: string | null
+          started_at?: string
+          status?: string
+          total_amount?: number
+          trigger?: string
+          tx_hash?: string | null
+        }
+        Update: {
+          balance_before?: number | null
+          error?: string | null
+          fee_basecro?: number | null
+          finished_at?: string | null
+          id?: string
+          prize_count?: number
+          signer_address?: string | null
+          started_at?: string
+          status?: string
+          total_amount?: number
+          trigger?: string
+          tx_hash?: string | null
+        }
+        Relationships: []
+      }
       prizes: {
         Row: {
           amount: number
@@ -54,6 +137,7 @@ export type Database = {
           id: string
           match_count: number
           paid_at: string | null
+          payout_run_id: string | null
           status: Database["public"]["Enums"]["prize_status"]
           ticket_id: string
           transaction_hash: string | null
@@ -69,6 +153,7 @@ export type Database = {
           id?: string
           match_count: number
           paid_at?: string | null
+          payout_run_id?: string | null
           status?: Database["public"]["Enums"]["prize_status"]
           ticket_id: string
           transaction_hash?: string | null
@@ -84,6 +169,7 @@ export type Database = {
           id?: string
           match_count?: number
           paid_at?: string | null
+          payout_run_id?: string | null
           status?: Database["public"]["Enums"]["prize_status"]
           ticket_id?: string
           transaction_hash?: string | null
@@ -122,6 +208,8 @@ export type Database = {
           id: string
           jackpot_wallet_address: string | null
           minimum_prize: number
+          payment_bot_mnemonic_enc: string | null
+          payout_bot_enabled: boolean
           payout_password_hash: string | null
           payout_username: string | null
           reown_project_id: string
@@ -137,6 +225,8 @@ export type Database = {
           id?: string
           jackpot_wallet_address?: string | null
           minimum_prize?: number
+          payment_bot_mnemonic_enc?: string | null
+          payout_bot_enabled?: boolean
           payout_password_hash?: string | null
           payout_username?: string | null
           reown_project_id?: string
@@ -152,6 +242,8 @@ export type Database = {
           id?: string
           jackpot_wallet_address?: string | null
           minimum_prize?: number
+          payment_bot_mnemonic_enc?: string | null
+          payout_bot_enabled?: boolean
           payout_password_hash?: string | null
           payout_username?: string | null
           reown_project_id?: string
@@ -384,6 +476,16 @@ export type Database = {
         Returns: Json
       }
       lotto_job_token: { Args: never; Returns: string }
+      lotto_lock_payout: {
+        Args: { _max: number; _run: string }
+        Returns: {
+          address: string
+          amount: number
+          draw_number: number
+          match_count: number
+          prize_id: string
+        }[]
+      }
       lotto_match_count: { Args: { a: string; b: string }; Returns: number }
       lotto_random_ticket: { Args: never; Returns: string }
       lotto_run_draw: {

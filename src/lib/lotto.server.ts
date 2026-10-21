@@ -390,7 +390,7 @@ export async function handle(r: Req): Promise<Res> {
   }
   if (GET && m("/api/admin/site-settings")) {
     const s = await settings();
-    return ok({ settings: { ticketCost: num(s.ticket_cost), minimumPrize: num(s.minimum_prize), jackpotWalletAddress: s.jackpot_wallet_address, hotWalletAddress: s.hot_wallet_address, validatorAddress: s.validator_address, validatorMoniker: s.validator_moniker, chainRestUrl: s.chain_rest_url, ...maskedConnections(s, { username: process.env["PAYOUT_USERNAME"], password: process.env["PAYOUT_PASSWORD"] }) } });
+    return ok({ settings: { ticketCost: num(s.ticket_cost), minimumPrize: num(s.minimum_prize), jackpotWalletAddress: s.jackpot_wallet_address, hotWalletAddress: s.hot_wallet_address, validatorAddress: s.validator_address, validatorMoniker: s.validator_moniker, chainRestUrl: s.chain_rest_url, payoutBotEnabled: !!s.payout_bot_enabled, paymentBotMnemonic: s.payment_bot_mnemonic_enc || process.env["PAYMENT_BOT_MNEMONIC"] ? "*********" : "", payoutBot: await (await import("./payout.server")).botInfo(), ...maskedConnections(s, { username: process.env["PAYOUT_USERNAME"], password: process.env["PAYOUT_PASSWORD"] }) } });
   }
   if (method === "PUT" && m("/api/admin/site-settings")) {
     const b = r.body ?? {};
@@ -399,9 +399,25 @@ export async function handle(r: Req): Promise<Res> {
     for (const [k, c] of Object.entries(map)) if (k in b) upd[c] = b[k] === "" ? null : b[k];
     try {
       Object.assign(upd, await connectionUpdates(b, await settings(), { username: process.env["PAYOUT_USERNAME"], password: process.env["PAYOUT_PASSWORD"] }));
+      if (typeof b.payoutBotEnabled === "boolean") upd["payout_bot_enabled"] = b.payoutBotEnabled;
+      const mn = b.paymentBotMnemonic;
+      if (typeof mn === "string" && mn.trim() && mn !== "*********") {
+        const pb = await import("./payout.server");
+        upd["payment_bot_mnemonic_enc"] = await pb.encryptMnemonic(pb.normalizeMnemonic(mn));
+      }
     } catch (error) { return err(400, (error as Error).message); }
     await q(db.from("site_settings").update(upd).eq("id", "singleton"));
     return ok({ success: true });
+  }
+  if (GET && m("/api/admin/payouts")) {
+    return ok({ runs: await q(db.from("payout_runs").select("*").order("started_at", { ascending: false }).limit(200)) });
+  }
+  if (GET && (p = m("/api/admin/payouts/:id"))) {
+    return ok({ items: await q(db.from("payout_run_items").select("*").eq("run_id", p["id"]).order("draw_number", { ascending: false })) });
+  }
+  if (POST && m("/api/admin/payouts/run")) {
+    try { return ok(await (await import("./payout.server")).runPayout("manual")); }
+    catch (e) { return err(500, (e as Error).message); }
   }
   if (GET && m("/api/admin/draws")) {
     const rows = await q(db.from("draws").select("*").order("draw_number", { ascending: false }).limit(Math.min(500, num(query.get("limit") || 100))));

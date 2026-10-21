@@ -1,0 +1,126 @@
+// Payment bot: pays CLAIMED prizes from the payout wallet. Worker only.
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { mnemonicToSeedSync, validateMnemonic } from "@scure/bip39";
+import { wordlist } from "@scure/bip39/wordlists/english";
+import { HDKey } from "@scure/bip32";
+import { secp256k1 } from "@noble/curves/secp256k1";
+import { sha256 } from "@noble/hashes/sha2";
+import { ripemd160 } from "@noble/hashes/legacy";
+import { base64, bech32 } from "@scure/base";
+import { sendMsg, txAuthInfo, txBody, txRaw, signDocBytes } from "./proto";
+import { PAYOUT_MEMO, MAX_PRIZES_PER_RUN, planPayout } from "./payout-plan";
+import { settings } from "./lotto.server";
+
+const db = supabaseAdmin as any;
+const te = new TextEncoder(), td = new TextDecoder();
+
+async function aesKey() {
+  const k = process.env["PAYMENT_BOT_KEY"];
+  if (!k) throw new Error("Payment bot encryption key is missing");
+  return crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", te.encode(k)), "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+export async function encryptMnemonic(m: string) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(), te.encode(m)));
+  return `${base64.encode(iv)}.${base64.encode(ct)}`;
+}
+async function decryptMnemonic(v: string) {
+  const [iv, ct] = v.split(".");
+  return td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(base64.decode(iv!)) }, await aesKey(), new Uint8Array(base64.decode(ct!))));
+}
+export function normalizeMnemonic(m: string) {
+  const n = m.trim().toLowerCase().split(/\s+/).join(" ");
+  if (!validateMnemonic(n, wordlist)) throw new Error("Payment Bot Mnemonic is not a valid recovery phrase");
+  return n;
+}
+
+async function signer() {
+  const s: any = await settings();
+  const m = s.payment_bot_mnemonic_enc ? await decryptMnemonic(s.payment_bot_mnemonic_enc) : process.env["PAYMENT_BOT_MNEMONIC"];
+  if (!m) return null;
+  const key = HDKey.fromMasterSeed(mnemonicToSeedSync(normalizeMnemonic(m))).derive("m/44'/394'/0'/0/0");
+  const pub = key.publicKey!, priv = key.privateKey!;
+  const address = bech32.encode("cro", bech32.toWords(ripemd160(sha256(pub))));
+  return { address, pub, priv, base: (s.chain_rest_url || "https://rest.mainnet.crypto.org").replace(/\/$/, "") };
+}
+
+async function getJson(url: string, init?: RequestInit) {
+  const r = await fetch(url, { ...init, headers: { Accept: "application/json", "Content-Type": "application/json" } });
+  const j: any = await r.json().catch(() => ({}));
+  if (!r.ok && r.status !== 404) throw new Error(j?.message || `HTTP ${r.status}`);
+  return { status: r.status, j };
+}
+async function balanceOf(base: string, address: string) {
+  const { j } = await getJson(`${base}/cosmos/bank/v1beta1/balances/${address}/by_denom?denom=basecro`);
+  return BigInt(j?.balance?.amount ?? "0");
+}
+
+export async function botInfo() {
+  try {
+    const sg = await signer();
+    if (!sg) return { address: null, balance: null };
+    return { address: sg.address, balance: String(Number(await balanceOf(sg.base, sg.address)) / 1e8) };
+  } catch (e) { return { address: null, balance: null, error: (e as Error).message }; }
+}
+
+export async function runPayout(trigger: "schedule" | "manual") {
+  const s: any = await settings();
+  if (trigger === "schedule" && !s.payout_bot_enabled) return { skipped: "Automatic payouts are off" };
+  const run = (await db.from("payout_runs").insert({ trigger }).select("id").single()).data;
+  if (!run) throw new Error("Could not start payout run");
+  const finish = (u: Record<string, unknown>) => db.from("payout_runs").update({ finished_at: new Date().toISOString(), ...u }).eq("id", run.id);
+  let locked: any[] = [];
+  const unlock = () => locked.length ? db.from("prizes").update({ payout_run_id: null }).eq("payout_run_id", run.id).is("paid_at", null) : null;
+  try {
+    const sg = await signer();
+    if (!sg) { await finish({ status: "FAILED", error: "Payment Bot Mnemonic is not set" }); return { status: "FAILED" }; }
+    const { data, error } = await db.rpc("lotto_lock_payout", { _run: run.id, _max: MAX_PRIZES_PER_RUN });
+    if (error) throw new Error(error.message);
+    locked = data ?? [];
+    const balance = await balanceOf(sg.base, sg.address);
+    const plan = planPayout(locked, balance);
+    const base = { signer_address: sg.address, balance_before: Number(balance) / 1e8, prize_count: plan.batch.length, total_amount: Number(plan.total) / 1e8, fee_basecro: Number(plan.fee) };
+    if (!plan.ok) {
+      await unlock();
+      await finish({ ...base, status: plan.reason === "NOTHING" ? "NOTHING_TO_PAY" : "INSUFFICIENT_BALANCE", error: plan.reason === "NOTHING" ? null : "Wallet balance can't cover all prizes plus the fee" });
+      return { status: plan.reason };
+    }
+    await db.from("payout_run_items").insert(plan.batch.map((i: any) => ({ run_id: run.id, prize_id: i.prize_id, address: i.address, amount: i.amount, draw_number: i.draw_number, match_count: i.match_count })));
+
+    const { j: acc } = await getJson(`${sg.base}/cosmos/auth/v1beta1/accounts/${sg.address}`);
+    const a = acc.account?.base_account ?? acc.account ?? {};
+    const { j: ni } = await getJson(`${sg.base}/cosmos/base/tendermint/v1beta1/node_info`).catch(() => ({ j: {} as any }));
+    const chainId = ni?.default_node_info?.network || "crypto-org-chain-mainnet-1";
+    const body = txBody(plan.batch.map((i) => sendMsg(sg.address, i.address, String(BigInt(Math.round(Number(i.amount) * 1e8))))), PAYOUT_MEMO);
+    const auth = txAuthInfo(sg.pub, BigInt(a.sequence ?? 0), plan.fee, plan.gas);
+    const sig = secp256k1.sign(sha256(signDocBytes(body, auth, chainId, BigInt(a.account_number ?? 0))), sg.priv, { lowS: true }).toCompactRawBytes();
+    const { j: br } = await getJson(`${sg.base}/cosmos/tx/v1beta1/txs`, { method: "POST", body: JSON.stringify({ tx_bytes: base64.encode(txRaw(body, auth, sig)), mode: "BROADCAST_MODE_SYNC" }) });
+    const tr = br.tx_response ?? {};
+    if (!tr.txhash || tr.code) {
+      await unlock();
+      await finish({ ...base, status: "FAILED", error: tr.raw_log || br.message || "Broadcast rejected" });
+      return { status: "FAILED" };
+    }
+    // Accepted by the network: mark paid right away so a prize can never be paid twice.
+    const now = new Date().toISOString();
+    await db.from("prizes").update({ paid_at: now, transaction_hash: tr.txhash, updated_at: now }).eq("payout_run_id", run.id).eq("status", "CLAIMED");
+    let status = "SENT_UNCONFIRMED", errText: string | null = null;
+    for (let i = 0; i < 8; i++) {
+      await new Promise((r) => setTimeout(r, 3000));
+      const { status: st, j } = await getJson(`${sg.base}/cosmos/tx/v1beta1/txs/${tr.txhash}`).catch(() => ({ status: 0, j: {} as any }));
+      if (st === 200 && j.tx_response) {
+        if (j.tx_response.code) {
+          status = "FAILED"; errText = j.tx_response.raw_log || "Transaction failed on chain";
+          await db.from("prizes").update({ paid_at: null, transaction_hash: null, payout_run_id: null }).eq("payout_run_id", run.id);
+        } else status = "PAID";
+        break;
+      }
+    }
+    await finish({ ...base, status, tx_hash: tr.txhash, error: errText });
+    return { status, txHash: tr.txhash, prizes: plan.batch.length };
+  } catch (e) {
+    await unlock();
+    await finish({ status: "FAILED", error: (e as Error).message });
+    throw e;
+  }
+}

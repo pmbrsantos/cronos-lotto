@@ -20,6 +20,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminDrawsRouteImport } from './routes/admin.draws'
 import { Route as AdminJobsRouteImport } from './routes/admin.jobs'
 import { Route as AdminParticipantsRouteImport } from './routes/admin.participants'
+import { Route as AdminPayoutsRouteImport } from './routes/admin.payouts'
 import { Route as AdminPrizesRouteImport } from './routes/admin.prizes'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminStatisticsRouteImport } from './routes/admin.statistics'
@@ -85,6 +86,11 @@ const AdminParticipantsRoute = AdminParticipantsRouteImport.update({
   path: '/participants',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminPayoutsRoute = AdminPayoutsRouteImport.update({
+  id: '/payouts',
+  path: '/payouts',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminPrizesRoute = AdminPrizesRouteImport.update({
   id: '/prizes',
   path: '/prizes',
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/admin/draws': typeof AdminDrawsRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/participants': typeof AdminParticipantsRoute
+  '/admin/payouts': typeof AdminPayoutsRoute
   '/admin/prizes': typeof AdminPrizesRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/statistics': typeof AdminStatisticsRoute
@@ -163,6 +170,7 @@ export interface FileRoutesByTo {
   '/admin/draws': typeof AdminDrawsRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/participants': typeof AdminParticipantsRoute
+  '/admin/payouts': typeof AdminPayoutsRoute
   '/admin/prizes': typeof AdminPrizesRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/statistics': typeof AdminStatisticsRoute
@@ -186,6 +194,7 @@ export interface FileRoutesById {
   '/admin/draws': typeof AdminDrawsRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/participants': typeof AdminParticipantsRoute
+  '/admin/payouts': typeof AdminPayoutsRoute
   '/admin/prizes': typeof AdminPrizesRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/statistics': typeof AdminStatisticsRoute
@@ -210,6 +219,7 @@ export interface FileRouteTypes {
     | '/admin/draws'
     | '/admin/jobs'
     | '/admin/participants'
+    | '/admin/payouts'
     | '/admin/prizes'
     | '/admin/settings'
     | '/admin/statistics'
@@ -231,6 +241,7 @@ export interface FileRouteTypes {
     | '/admin/draws'
     | '/admin/jobs'
     | '/admin/participants'
+    | '/admin/payouts'
     | '/admin/prizes'
     | '/admin/settings'
     | '/admin/statistics'
@@ -253,6 +264,7 @@ export interface FileRouteTypes {
     | '/admin/draws'
     | '/admin/jobs'
     | '/admin/participants'
+    | '/admin/payouts'
     | '/admin/prizes'
     | '/admin/settings'
     | '/admin/statistics'
@@ -358,6 +370,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminParticipantsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/payouts': {
+      id: '/admin/payouts'
+      path: '/payouts'
+      fullPath: '/admin/payouts'
+      preLoaderRoute: typeof AdminPayoutsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/prizes': {
       id: '/admin/prizes'
       path: '/prizes'
@@ -428,6 +447,7 @@ interface AdminRouteChildren {
   AdminDrawsRoute: typeof AdminDrawsRoute
   AdminJobsRoute: typeof AdminJobsRoute
   AdminParticipantsRoute: typeof AdminParticipantsRoute
+  AdminPayoutsRoute: typeof AdminPayoutsRoute
   AdminPrizesRoute: typeof AdminPrizesRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminStatisticsRoute: typeof AdminStatisticsRoute
@@ -440,6 +460,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminDrawsRoute: AdminDrawsRoute,
   AdminJobsRoute: AdminJobsRoute,
   AdminParticipantsRoute: AdminParticipantsRoute,
+  AdminPayoutsRoute: AdminPayoutsRoute,
   AdminPrizesRoute: AdminPrizesRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminStatisticsRoute: AdminStatisticsRoute,
