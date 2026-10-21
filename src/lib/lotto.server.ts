@@ -350,7 +350,7 @@ export async function handle(r: Req): Promise<Res> {
   }
   if (GET && m("/api/admin/site-settings")) {
     const s = await settings();
-    return ok({ settings: { ticketCost: num(s.ticket_cost), minimumPrize: num(s.minimum_prize), jackpotWalletAddress: s.jackpot_wallet_address, hotWalletAddress: s.hot_wallet_address, validatorAddress: s.validator_address, validatorMoniker: s.validator_moniker, chainRestUrl: s.chain_rest_url, payoutBotEnabled: !!s.payout_bot_enabled, paymentBotMnemonic: s.payment_bot_mnemonic_enc || process.env["PAYMENT_BOT_MNEMONIC"] ? "*********" : "", payoutBot: await (await import("./payout.server")).botInfo(), ...maskedConnections(s, { username: process.env["PAYOUT_USERNAME"], password: process.env["PAYOUT_PASSWORD"] }) } });
+    return ok({ settings: { ticketCost: num(s.ticket_cost), minimumPrize: num(s.minimum_prize), jackpotWalletAddress: s.jackpot_wallet_address, hotWalletAddress: s.hot_wallet_address, validatorAddress: s.validator_address, validatorMoniker: s.validator_moniker, chainRestUrl: s.chain_rest_url, payoutBotEnabled: !!s.payout_bot_enabled, paymentBotMnemonic: s.payment_bot_mnemonic_enc || process.env["PAYMENT_BOT_MNEMONIC"] ? "*********" : "", payoutBot: await (await import("./payout.server")).botInfo(), ...maskedConnections(s) } });
   }
   if (method === "PUT" && m("/api/admin/site-settings")) {
     const b = r.body ?? {};
@@ -358,7 +358,7 @@ export async function handle(r: Req): Promise<Res> {
     const upd: Record<string, unknown> = { updated_at: new Date().toISOString() };
     for (const [k, c] of Object.entries(map)) if (k in b) upd[c] = b[k] === "" ? null : b[k];
     try {
-      Object.assign(upd, await connectionUpdates(b, await settings(), { username: process.env["PAYOUT_USERNAME"], password: process.env["PAYOUT_PASSWORD"] }));
+      Object.assign(upd, await connectionUpdates(b));
       if (typeof b.payoutBotEnabled === "boolean") upd["payout_bot_enabled"] = b.payoutBotEnabled;
       const mn = b.paymentBotMnemonic;
       if (typeof mn === "string" && mn.trim() && mn !== "*********") {
