@@ -155,23 +155,6 @@ async function sha256Hex(v: string) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-// Admin-set login (stored hashed) wins; otherwise the PAYOUT_* secrets.
-async function payoutAuthorized(h: Headers) {
-  const m = /^Basic (.+)$/.exec(h.get("authorization") ?? "");
-  if (!m) return false;
-  let given: string;
-  try { given = atob(m[1]!); } catch { return false; }
-  const i = given.indexOf(":");
-  if (i < 0) return false;
-  const gu = given.slice(0, i), gp = given.slice(i + 1);
-  const s: any = await settings();
-  if (s.payout_username && s.payout_password_hash) {
-    return gu === s.payout_username && (await sha256Hex(gp)) === s.payout_password_hash;
-  }
-  const u = process.env["PAYOUT_USERNAME"], p = process.env["PAYOUT_PASSWORD"];
-  if (!u || !p) return false;
-  return gu === u && gp === p;
-}
 
 async function walletByAddress(address: string) {
   return q(db.from("wallets").select("*").eq("address", address).maybeSingle());
@@ -337,29 +320,6 @@ export async function handle(r: Req): Promise<Res> {
     return ok({ success: true });
   }
 
-  // ----- payout script (basic auth) -----
-  if (path.startsWith("/admin/lotto/")) {
-    if (!(await payoutAuthorized(r.headers))) return err(401, "Unauthorized");
-    if (GET && m("/admin/lotto/prizes/not-completed")) {
-      const rows = await q(db.from("prizes").select("id,amount,wallets(address)").eq("status", "CLAIMED").is("paid_at", null));
-      const by: Record<string, { wallet: string; prizes: { id: string; prize: string }[]; total: number }> = {};
-      for (const x of rows) {
-        const a = x.wallets.address;
-        (by[a] ??= { wallet: a, prizes: [], total: 0 }).prizes.push({ id: x.id, prize: String(x.amount) });
-        by[a].total += num(x.amount);
-      }
-      return ok({ data: Object.values(by).map((v) => ({ ...v, total: String(v.total) })) });
-    }
-    if (POST && m("/admin/lotto/prizes/complete")) {
-      const ids: string[] = r.body?.draw_prizes_ids ?? [];
-      const tx = String(r.body?.tx_hash ?? "");
-      if (!ids.length || !tx) return err(400, "draw_prizes_ids and tx_hash are required");
-      const now = new Date().toISOString();
-      const rows = await q(db.from("prizes").update({ paid_at: now, transaction_hash: tx, updated_at: now }).in("id", ids).eq("status", "CLAIMED").select("id"));
-      return ok({ success: true, updated: rows.length });
-    }
-    return err(404, "Not found");
-  }
 
   // ----- admin sign-in helpers -----
   if (GET && m("/auth/setup")) {

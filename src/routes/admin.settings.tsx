@@ -77,9 +77,9 @@ function SettingsPage() {
             <legend className="pt-5 text-lg font-semibold">Connections & API Access</legend>
             {CONNECTION_FIELDS.map(k => (
               <label key={k} className="min-w-0 text-sm">
-                <span className="mb-1 block font-medium">{k === "reownProjectId" ? "Reown Project ID" : k === "payoutApiUsername" ? "Payout API Username" : "Payout API Password"}</span>
+                <span className="mb-1 block font-medium">Reown Project ID</span>
                 <input name={k} type="password" defaultValue="" placeholder={s[k] ? CONFIGURED_MASK : "Not configured"}
-                  autoComplete="new-password" spellCheck={false} minLength={k === "payoutApiPassword" ? 12 : undefined}
+                  autoComplete="new-password" spellCheck={false}
                   className="w-full rounded-lg border bg-background px-3 py-2 font-mono text-sm" />
               </label>
             ))}
