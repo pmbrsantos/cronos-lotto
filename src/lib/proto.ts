@@ -74,3 +74,21 @@ export function readFields(b: Uint8Array): Field[] {
   return out;
 }
 export const str = (f?: Field) => (f?.bytes ? dec.decode(f.bytes) : "");
+
+// ---------- real payment transactions ----------
+export function sendMsg(from: string, to: string, basecro: string) {
+  return any(MSG_SEND, msg(strField(1, from), strField(2, to), bytesField(3, coin("basecro", basecro))));
+}
+export function txBody(msgs: Uint8Array[], memo: string) {
+  return msg(...msgs.map((m) => bytesField(1, m)), strField(2, memo));
+}
+export function txAuthInfo(pubKey: Uint8Array, sequence: bigint, feeBasecro: bigint, gas: bigint) {
+  const pk = any("/cosmos.crypto.secp256k1.PubKey", msg(bytesField(1, pubKey)));
+  const modeInfo = msg(bytesField(1, msg(intField(1, 1n))));
+  const signer = msg(bytesField(1, pk), bytesField(2, modeInfo), intField(3, sequence));
+  const fee = msg(bytesField(1, coin("basecro", feeBasecro.toString())), intField(2, gas));
+  return msg(bytesField(1, signer), bytesField(2, fee));
+}
+export function txRaw(body: Uint8Array, authInfo: Uint8Array, signature: Uint8Array) {
+  return msg(bytesField(1, body), bytesField(2, authInfo), bytesField(3, signature));
+}
