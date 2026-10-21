@@ -57,7 +57,7 @@ function SettingsPage() {
             <p className="font-semibold">Payment Bot wallet</p>
             {b?.address ? <p className="mt-1 break-all font-mono text-xs">{b.address} · {b.balance ?? "?"} CRO</p> : <p className="mt-1 text-muted-foreground">{b?.error ?? "Save a Payment Bot Mnemonic below to set up automatic prize payments."}</p>}
           </div>); })()}
-        <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
+        <form key={q.dataUpdatedAt} onSubmit={save} className="grid gap-4 sm:grid-cols-2">
           {fields.filter(([k]) => !CONNECTION_FIELDS.some(field => field === k)).map(([k, v]) => {
             const secret = /mnemonic|secret|key|password/i.test(k);
             return (
