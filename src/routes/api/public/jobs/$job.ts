@@ -21,6 +21,7 @@ export const Route = createFileRoute("/api/public/jobs/$job")({
             await lotto.cancelExpired();
             return Response.json(r);
           }
+          if (params.job === "payout") return Response.json(await (await import("@/lib/payout.server")).runPayout("schedule"));
           if (params.job === "draw") return Response.json(await lotto.runDraw());
           return new Response("Unknown job", { status: 404 });
         } catch (e) {
