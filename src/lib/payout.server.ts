@@ -26,7 +26,7 @@ export async function encryptMnemonic(m: string) {
 }
 async function decryptMnemonic(v: string) {
   const [iv, ct] = v.split(".");
-  return td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: base64.decode(iv!) }, await aesKey(), base64.decode(ct!)));
+  return td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(base64.decode(iv!)) }, await aesKey(), new Uint8Array(base64.decode(ct!))));
 }
 export function normalizeMnemonic(m: string) {
   const n = m.trim().toLowerCase().split(/\s+/).join(" ");

@@ -52,7 +52,7 @@ function SettingsPage() {
     <>
       <AdminTitle title="Site Settings" />
       <ListState q={q}>
-        {(() => { const b = s.payoutBot as { address?: string | null; balance?: string | null; error?: string } | undefined; return (
+        {(() => { const b = s["payoutBot"] as { address?: string | null; balance?: string | null; error?: string } | undefined; return (
           <div className="mb-6 rounded-xl border bg-card p-4 text-sm">
             <p className="font-semibold">Payment Bot wallet</p>
             {b?.address ? <p className="mt-1 break-all font-mono text-xs">{b.address} · {b.balance ?? "?"} CRO</p> : <p className="mt-1 text-muted-foreground">{b?.error ?? "Save a Payment Bot Mnemonic below to set up automatic prize payments."}</p>}
