@@ -150,10 +150,6 @@ async function adminUser(h: Headers) {
   return { user: data.user, role };
 }
 
-async function sha256Hex(v: string) {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v));
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 
 async function walletByAddress(address: string) {
