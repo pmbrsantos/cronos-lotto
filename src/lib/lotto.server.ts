@@ -262,7 +262,11 @@ export async function handle(r: Req): Promise<Res> {
     const rows = await q(db.from("prizes").select("id,draw_id,match_count,amount,status,created_at,wallets(address)").eq("draw_id", p["id"]).order("match_count", { ascending: false }));
     return ok({ prizes: rows.map((x: any) => ({ id: x.id, drawId: x.draw_id, walletAddress: x.wallets?.address, matchCount: x.match_count, amount: String(x.amount), status: x.status, createdAt: x.created_at })) });
   }
-  if (GET && (p = m("/wallet/prizes/:address"))) return ok(await walletPrizes(p["address"]!));
+  if (POST && (p = m("/wallet/prizes/:address"))) {
+    // Only the signed-in owner of the wallet can read its prize history.
+    if (!(await walletTokenValid(p["address"]!, r.body?.walletToken))) return err(401, "Please connect your wallet again");
+    return ok(await walletPrizes(p["address"]!));
+  }
   if (POST && m("/wallet/challenge")) {
     const { address, purpose } = r.body ?? {};
     if (typeof address !== "string" || !/^cro1[0-9a-z]{38,58}$/.test(address) || (purpose !== "login" && purpose !== "claim")) return err(400, "Validation failed");

@@ -153,6 +153,6 @@ export type WalletPrizes = {
   stats: { totalPrizes: number; totalWon: string; totalClaimed: string; pendingCount: number; pendingAmount: string; expiringCount: number };
   recentPrizes: { id: string; tierName: string; matchCount: number; amount: string; status: string; txHash?: string | null; paidAt?: string | null; expiresAt: string; createdAt: string }[];
 };
-export async function getWalletPrizes(address: string): Promise<WalletPrizes> {
-  return lottoGet({ data: { path: `/wallet/prizes/${address}` } });
+export async function getWalletPrizes(session: WalletSession): Promise<WalletPrizes> {
+  return post(`/wallet/prizes/${session.address}`, { walletToken: session.walletToken });
 }
