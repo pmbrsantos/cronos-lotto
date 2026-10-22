@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LogOut, RefreshCw, Search, Wallet } from "lucide-react";
+import { LogOut, RefreshCw, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loading, PageHeader, Panel } from "@/components/lotto";
@@ -29,7 +29,6 @@ const VALID = /^cro1[0-9a-z]{38}$/;
 
 function Prizes() {
   const [session, setSession] = useState<WalletSession | null>(null);
-  const [lookup, setLookup] = useState("");
   const [addr, setAddr] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -38,7 +37,7 @@ function Prizes() {
   const qc = useQueryClient();
   useEffect(() => { const s = loadSession(); if (s) { setSession(s); setAddr(s.address); } }, []);
 
-  const q = useQuery({ queryKey: ["walletPrizes", addr], enabled: VALID.test(addr), queryFn: () => getWalletPrizes(addr) });
+  const q = useQuery({ queryKey: ["walletPrizes", addr], enabled: !!session && VALID.test(addr), queryFn: () => getWalletPrizes(session!) });
 
   const run = async (name: string, fn: () => Promise<void>) => {
     setBusy(name);
@@ -106,17 +105,12 @@ function Prizes() {
                 <Wallet className="h-5 w-5" /> {busy === "connect" ? "Check your wallet…" : "Connect Wallet"}
               </button>
               <p className="text-xs text-muted-foreground">Keplr or Crypto.com Onchain Extension on desktop · Keplr Mobile or Ult App on mobile.</p>
-              <form onSubmit={(e) => { e.preventDefault(); setAddr(lookup.trim().toLowerCase()); }} className="flex w-full gap-2 pt-2">
-                <input value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="…or look up a cro1… address"
-                  className="min-w-0 flex-1 rounded-xl border bg-card px-4 py-2 font-mono text-sm outline-none focus:border-primary" />
-                <button aria-label="Search address" className="rounded-xl border px-4"><Search className="h-4 w-4" /><span className="sr-only">Search address</span></button>
-              </form>
               {addr && !VALID.test(addr) && <p className="text-sm text-destructive">That doesn't look like a Cronos address (it should start with cro1).</p>}
             </div>
           </Panel>
         )}
 
-        {VALID.test(addr) && (q.isLoading ? <Loading /> : q.isError ? <p className="text-center text-muted-foreground">Couldn't load prizes right now. Please try again.</p> : q.data && (
+        {session && VALID.test(addr) && (q.isLoading ? <Loading /> : q.isError ? <p className="text-center text-muted-foreground">Couldn't load prizes right now. Please try again.</p> : q.data && (
           <Panel>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div><div className="text-sm text-muted-foreground">Total won</div><div className="text-gold text-3xl font-bold">{fmtCRO(q.data.stats.totalWon)}</div></div>

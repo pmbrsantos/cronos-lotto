@@ -1,7 +1,6 @@
 // Wallet sign-in against the CRO Lotto server (same signed messages as the original site).
 // Desktop: Keplr / Crypto.com Onchain browser extensions. Phones: Ult App / Keplr Mobile via WalletConnect.
 import { API_BASE } from "./api";
-import { lottoGet } from "./lotto.functions";
 import { aminoProofDoc } from "./wallet-proof";
 
 const KEY = "crolotto:wallet";
@@ -153,6 +152,6 @@ export type WalletPrizes = {
   stats: { totalPrizes: number; totalWon: string; totalClaimed: string; pendingCount: number; pendingAmount: string; expiringCount: number };
   recentPrizes: { id: string; tierName: string; matchCount: number; amount: string; status: string; txHash?: string | null; paidAt?: string | null; expiresAt: string; createdAt: string }[];
 };
-export async function getWalletPrizes(address: string): Promise<WalletPrizes> {
-  return lottoGet({ data: { path: `/wallet/prizes/${address}` } });
+export async function getWalletPrizes(session: WalletSession): Promise<WalletPrizes> {
+  return post(`/wallet/prizes/${session.address}`, { walletToken: session.walletToken });
 }

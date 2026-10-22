@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 
-const PUBLIC = /^\/(config\/(version|jackpot|stats\/overview)|draws(\/latest|\/number\/\d+)?|prizes\/draw\/[0-9a-f-]{36}|wallet\/prizes\/[a-z0-9]+)$/;
+const PUBLIC = /^\/(config\/(version|jackpot|stats\/overview)|draws(\/latest|\/number\/\d+)?|prizes\/draw\/[0-9a-f-]{36})$/;
 
 // Public read-only data for pages (works during server rendering too).
 export const lottoGet = createServerFn({ method: "GET" })
