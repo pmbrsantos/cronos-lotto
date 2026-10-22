@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LogOut, RefreshCw, Search, Wallet } from "lucide-react";
+import { LogOut, RefreshCw, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loading, PageHeader, Panel } from "@/components/lotto";

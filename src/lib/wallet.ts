@@ -1,7 +1,6 @@
 // Wallet sign-in against the CRO Lotto server (same signed messages as the original site).
 // Desktop: Keplr / Crypto.com Onchain browser extensions. Phones: Ult App / Keplr Mobile via WalletConnect.
 import { API_BASE } from "./api";
-import { lottoGet } from "./lotto.functions";
 import { aminoProofDoc } from "./wallet-proof";
 
 const KEY = "crolotto:wallet";
