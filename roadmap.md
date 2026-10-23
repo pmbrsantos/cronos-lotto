@@ -2,3 +2,4 @@
 - [x] Update Validator page wording to Cronos POS Validator and verify.
 - [x] Add masked Admin configuration for payout credentials and Reown, preserving existing values.
 - [x] Verify settings updates, access restrictions and wallet configuration; run tests.
+- [ ] Retain zero-stake participants as inactive and default the Participants list to active; verify filtering with real admin data.
