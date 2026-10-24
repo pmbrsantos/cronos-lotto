@@ -9,6 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 - Admin participant status is derived from current stake and ban state through `participant-status.ts`, not persisted separately, so stake refreshes cannot leave stale activity labels.
+- Admin draw history uses counted server-side pagination with the page in URL search parameters, so all historical draws remain reachable as history grows.
 - The lotto backend runs in this app: logic in `src/lib/lotto.server.ts`, data in Lovable Cloud tables accessed only server-side (RLS on, no client policies). Pages read via the `lottoGet` server fn; wallet sign-in and admin hit `/api/public/lotto/*`, each action verifying its caller (ADR-36 signature or admin session + user_roles) — no external payout API exists; payouts run only through the in-app bot.
 - Heavy per-row lotto work (stake→ticket allocation, draw matching/prize split) lives in SQL functions `lotto_apply_stakes` / `lotto_run_draw`; winning numbers come from crypto.getRandomValues in the Worker — avoids Worker subrequest/CPU limits.
 - Scheduled jobs are managed HTTP schedules calling `/api/public/jobs/$job` (authenticateCronRequest, with `private.job_token` still accepted for manual calls) — the old server must stay off so only one system runs draws.
