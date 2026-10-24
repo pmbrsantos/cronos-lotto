@@ -380,8 +380,14 @@ export async function handle(r: Req): Promise<Res> {
     catch (e) { return err(500, (e as Error).message); }
   }
   if (GET && m("/api/admin/draws")) {
-    const rows = await q(db.from("draws").select("*").order("draw_number", { ascending: false }).limit(Math.min(500, num(query.get("limit") || 100))));
-    return ok({ draws: rows.map(drawJson) });
+    const requestedLimit = Number(query.get("limit") ?? 100);
+    const requestedOffset = Number(query.get("offset") ?? 0);
+    const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(500, Math.floor(requestedLimit))) : 100;
+    const offset = Number.isFinite(requestedOffset) ? Math.max(0, Math.floor(requestedOffset)) : 0;
+    const { data, count, error } = await db.from("draws").select("*", { count: "exact" })
+      .order("draw_number", { ascending: false }).range(offset, offset + limit - 1);
+    if (error) throw new Error(error.message);
+    return ok({ draws: (data ?? []).map(drawJson), total: count ?? 0, limit, offset });
   }
   if (GET && m("/api/admin/wallets")) {
     const rows = await q(db.from("wallets").select("*").order("stake_amount", { ascending: false }).limit(Math.min(1000, num(query.get("limit") || 200))));
