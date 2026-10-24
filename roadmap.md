@@ -3,4 +3,4 @@
 - [x] Add masked Admin configuration for payout credentials and Reown, preserving existing values.
 - [x] Verify settings updates, access restrictions and wallet configuration; run tests.
 - [x] Retain zero-stake participants as inactive and default the Participants list to active; verified 70 active, 401 inactive and all 471 retained with real admin data; four rule tests passed.
-- [ ] Add and verify paginated Admin Draw History covering all migrated draws.
+- [x] Add and verify paginated Admin Draw History: all 224 draws reached with real admin data, including #29 from July 2022; next/previous and page persistence checked; eight tests passed.

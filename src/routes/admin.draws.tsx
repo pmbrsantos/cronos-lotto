@@ -11,7 +11,7 @@ import { fmtCRO, fmtDate } from "@/lib/api";
 const PAGE_SIZE = 100;
 export const Route = createFileRoute("/admin/draws")({
   validateSearch: (search: Record<string, unknown>) => {
-    const page = Number(search.page ?? 1);
+    const page = Number(search["page"] ?? 1);
     return { page: Number.isFinite(page) ? Math.max(1, Math.floor(page)) : 1 };
   },
   staticData: { sitemap: false }, head: () => adminHead("Draws"), component: Draws,
