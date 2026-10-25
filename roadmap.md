@@ -1,3 +1,5 @@
+- [ ] Include tier-locked CRO in the front-page jackpot without changing draw prize calculations; test and verify.
+- [ ] Add payout pagination and 50 / 100 / All limits, expand details below the selected run; test and verify with admin data.
 - [x] Replace migrated zero prize pools with each draw's paid-prize total and verify.
 - [x] Update Validator page wording to Cronos POS Validator and verify.
 - [x] Add masked Admin configuration for payout credentials and Reown, preserving existing values.
