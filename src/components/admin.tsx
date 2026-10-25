@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { adminFetch, pickList } from "@/lib/admin";
 import { Loading } from "@/components/lotto";
 
@@ -27,7 +27,7 @@ export const statusTone = (s: string) => {
 
 export type Col = { header: string; cell: (row: any) => ReactNode; className?: string };
 
-export function AdminTable({ rows, cols, empty = "Nothing here yet." }: { rows: any[]; cols: Col[]; empty?: string }) {
+export function AdminTable({ rows, cols, empty = "Nothing here yet.", expandedRow }: { rows: any[]; cols: Col[]; empty?: string; expandedRow?: (row: any) => ReactNode }) {
   return (
     <div className="overflow-x-auto rounded-xl border bg-card">
       <table className="w-full text-sm">
@@ -38,11 +38,15 @@ export function AdminTable({ rows, cols, empty = "Nothing here yet." }: { rows: 
         </thead>
         <tbody>
           {rows.length === 0 && <tr><td colSpan={cols.length} className="px-4 py-10 text-center text-muted-foreground">{empty}</td></tr>}
-          {rows.map((r, i) => (
-            <tr key={r.id ?? i} className="border-b last:border-0">
+          {rows.map((r, i) => {
+            const expanded = expandedRow?.(r);
+            return <Fragment key={r.id ?? i}>
+            <tr className="border-b last:border-0">
               {cols.map((c) => <td key={c.header} className={`px-4 py-3 ${c.className ?? ""}`}>{c.cell(r)}</td>)}
             </tr>
-          ))}
+            {expanded && <tr className="border-b bg-secondary/40"><td colSpan={cols.length} className="px-4 py-4">{expanded}</td></tr>}
+            </Fragment>;
+          })}
         </tbody>
       </table>
     </div>

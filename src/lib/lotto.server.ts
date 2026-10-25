@@ -2,6 +2,8 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { verifyAdr36, verifyAminoProof, verifyDirectProof, verifyDirectAsAmino } from "./adr36.server";
 import { maskedConnections, connectionUpdates } from "./connection-settings";
+import { payoutRange } from "./payout-pagination";
+import { lockedBalance } from "./tier-stakes";
 
 type Res = { status: number; body: unknown };
 type Req = { method: string; path: string; query: URLSearchParams; body: any; headers: Headers };
@@ -69,18 +71,20 @@ async function lottoStake(address: string): Promise<number> {
   return mergeStakes(dels, pos, s.validator_address).find((x) => x.address === address)?.amount ?? 0;
 }
 
-export async function jackpotInfo() {
+export async function jackpotInfo(includeLocked = true) {
   const s = await settings();
   const addr = s.jackpot_wallet_address;
   const now = new Date().toISOString();
-  if (!addr) return { balance: "0", liquidBalance: "0", stakedBalance: "0", walletAddress: null, lastUpdated: now };
-  const [bal, dels] = await Promise.all([
+  if (!addr) return { balance: "0", liquidBalance: "0", stakedBalance: "0", lockedBalance: "0", walletAddress: null, lastUpdated: now };
+  const [bal, dels, positions] = await Promise.all([
     chain<any>(`/cosmos/bank/v1beta1/balances/${addr}`),
     paged<any>(`/cosmos/staking/v1beta1/delegations/${addr}`, "delegation_responses"),
+    includeLocked ? paged<any>(`/chainmain/tieredrewards/v1/positions/${addr}`, "positions") : Promise.resolve([]),
   ]);
   const liquid = num(bal.balances?.find((b: any) => b.denom === "basecro")?.amount) / DECIMALS;
   const staked = dels.reduce((t, d) => t + num(d.balance.amount), 0) / DECIMALS;
-  return { balance: String(liquid + staked), liquidBalance: String(liquid), stakedBalance: String(staked), walletAddress: addr, lastUpdated: now };
+  const locked = lockedBalance(positions, addr);
+  return { balance: String(liquid + staked + locked), liquidBalance: String(liquid), stakedBalance: String(staked), lockedBalance: String(locked), walletAddress: addr, lastUpdated: now };
 }
 
 // ---------- jobs ----------
@@ -123,7 +127,8 @@ export function cancelExpired() {
 export function runDraw() {
   return logJob("DRAW", async () => {
     await syncAllStakes().catch(() => null); // fresh tickets when possible; draw still runs on last snapshot
-    const pool = num((await jackpotInfo()).balance);
+    // Locked principal is displayed in holdings, but cannot fund current prize payments.
+    const pool = num((await jackpotInfo(false)).balance);
     if (pool <= 0) throw new Error("Cannot run draw: jackpot wallet has zero balance");
     const bytes = crypto.getRandomValues(new Uint8Array(6));
     const winning = [...bytes].map((b) => String(b % 16).padStart(2, "0")).join("-");
@@ -370,7 +375,23 @@ export async function handle(r: Req): Promise<Res> {
     return ok({ success: true });
   }
   if (GET && m("/api/admin/payouts")) {
-    return ok({ runs: await q(db.from("payout_runs").select("*").order("started_at", { ascending: false }).limit(200)) });
+    const { limit, offset } = payoutRange(query);
+    const fetchPage = (start: number, size: number) => db.from("payout_runs").select("*", { count: "exact" })
+      .order("started_at", { ascending: false }).order("id", { ascending: false }).range(start, start + size - 1);
+    const { data, count, error } = await fetchPage(offset, limit === "all" ? 500 : limit);
+    if (error) throw new Error(error.message);
+    const runs = [...(data ?? [])];
+    const total = count ?? 0;
+    if (limit === "all") {
+      // Chunk reads so All is not silently truncated by the database response limit.
+      while (runs.length < total) {
+        const page = await fetchPage(runs.length, 500);
+        if (page.error) throw new Error(page.error.message);
+        if (!page.data?.length) break;
+        runs.push(...page.data);
+      }
+    }
+    return ok({ runs, total, limit, offset });
   }
   if (GET && (p = m("/api/admin/payouts/:id"))) {
     return ok({ items: await q(db.from("payout_run_items").select("*").eq("run_id", p["id"]).order("draw_number", { ascending: false })) });
