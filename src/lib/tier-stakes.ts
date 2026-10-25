@@ -3,6 +3,12 @@ export type Delegation = { delegation: { delegator_address: string; validator_ad
 
 const DECIMALS = 1e8;
 
+/** Counts owned locked principal across validators, not internal holder delegations. */
+export function lockedBalance(positions: TierPosition[], owner: string) {
+  return positions.filter((p) => p.owner === owner)
+    .reduce((total, p) => total + (Number(p.amount) || 0), 0) / DECIMALS;
+}
+
 /** Merges normal delegations with time-locked tier positions on one validator, crediting each position's owner. */
 export function mergeStakes(dels: Delegation[], positions: TierPosition[], validator: string) {
   const mine = positions.filter((p) => p.validator === validator);

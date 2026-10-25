@@ -1,19 +1,31 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Send } from "lucide-react";
+import { ChevronLeft, ChevronRight, Send } from "lucide-react";
 import { toast } from "sonner";
 import { adminHead } from "@/lib/admin-head";
 import { adminFetch } from "@/lib/admin";
-import { AdminTable, AdminTitle, Badge, Btn, ListState, statusTone, useAdminList } from "@/components/admin";
+import { AdminTable, AdminTitle, Badge, Btn, ListState, statusTone } from "@/components/admin";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { payoutPage, payoutPageSize } from "@/lib/payout-pagination";
 
-export const Route = createFileRoute("/admin/payouts")({ staticData: { sitemap: false }, head: () => adminHead("Payouts"), component: Payouts });
+export const Route = createFileRoute("/admin/payouts")({
+  validateSearch: (search: Record<string, unknown>) => ({ page: payoutPage(search["page"]), limit: payoutPageSize(search["limit"]) }),
+  staticData: { sitemap: false }, head: () => adminHead("Payouts"), component: Payouts,
+});
 
 const tx = (h?: string | null) => h ? <a className="font-mono text-xs text-primary underline" target="_blank" rel="noreferrer" href={`https://www.mintscan.io/crypto-org/tx/${h}`}>{h.slice(0, 10)}…</a> : "—";
 const when = (v?: string) => v ? new Date(v).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—";
 
 function Payouts() {
-  const q = useAdminList("payouts", "/api/admin/payouts");
+  const { page, limit } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const offset = limit === "all" ? 0 : (page - 1) * limit;
+  const q = useQuery({ queryKey: ["admin", "payouts", page, limit], queryFn: () => adminFetch<{ runs: any[]; total: number }>("/api/admin/payouts", { params: { limit: String(limit), offset: String(offset) } }) });
+  const rows = q.data?.runs ?? [];
+  const total = q.data?.total ?? 0;
+  const pages = limit === "all" ? 1 : Math.max(1, Math.ceil(total / limit));
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -28,8 +40,15 @@ function Payouts() {
     <>
       <AdminTitle title="Payouts" actions={<Btn tone="gold" disabled={busy} onClick={run}><Send className="h-4 w-4" /> {busy ? "Paying…" : "Run payout now"}</Btn>} />
       <p className="mb-4 text-sm text-muted-foreground">Automatic payouts run every 4 hours when switched on in Settings. Each run pays up to 50 claimed prizes in one transaction.</p>
+      <div className="mb-4 flex items-center gap-3">
+        <label htmlFor="payout-limit" className="text-sm text-muted-foreground">Runs per page</label>
+        <Select value={String(limit)} onValueChange={(value) => { setOpen(null); navigate({ search: { page: 1, limit: payoutPageSize(value) } }); }}>
+          <SelectTrigger id="payout-limit" className="w-28"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="50">50</SelectItem><SelectItem value="100">100</SelectItem><SelectItem value="all">All</SelectItem></SelectContent>
+        </Select>
+      </div>
       <ListState q={q}>
-        <AdminTable rows={q.data ?? []} empty="No payout runs yet." cols={[
+        <AdminTable rows={rows} empty="No payout runs yet." expandedRow={(r) => open === r.id ? <RunItems id={r.id} /> : null} cols={[
           { header: "Started", cell: (r) => when(r.started_at) },
           { header: "Trigger", cell: (r) => r.trigger },
           { header: "Status", cell: (r) => <Badge tone={statusTone(r.status)}>{r.status}</Badge> },
@@ -40,8 +59,15 @@ function Payouts() {
           { header: "Error", cell: (r) => <span className="text-xs text-destructive">{r.error ?? ""}</span> },
           { header: "", cell: (r) => r.prize_count ? <Btn onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? "Hide" : "Details"}</Btn> : null },
         ]} />
+        <nav aria-label="Payout history pagination" className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground" aria-live="polite">{rows.length ? `${offset + 1}–${offset + rows.length} of ${total} runs` : `${total} runs`}</p>
+          <div className="flex items-center gap-3">
+            <Button variant="outline" title="Previous page" disabled={limit === "all" || page <= 1 || q.isFetching} onClick={() => { setOpen(null); navigate({ search: { page: page - 1, limit } }); }}><ChevronLeft />Previous</Button>
+            <span className="text-sm">Page {limit === "all" ? 1 : page} of {pages}</span>
+            <Button variant="outline" title="Next page" disabled={limit === "all" || page >= pages || q.isFetching} onClick={() => { setOpen(null); navigate({ search: { page: page + 1, limit } }); }}>Next<ChevronRight /></Button>
+          </div>
+        </nav>
       </ListState>
-      {open && <RunItems id={open} />}
     </>
   );
 }
@@ -49,7 +75,7 @@ function Payouts() {
 function RunItems({ id }: { id: string }) {
   const q = useQuery({ queryKey: ["admin", "payout-items", id], queryFn: () => adminFetch(`/api/admin/payouts/${id}`).then((r) => r.items) });
   return (
-    <div className="mt-6">
+    <div>
       <h2 className="mb-3 text-lg font-semibold">Prizes in this run</h2>
       <ListState q={q}>
         <AdminTable rows={q.data ?? []} cols={[
