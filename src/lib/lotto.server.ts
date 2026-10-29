@@ -1,3 +1,4 @@
+import { walletRange } from "./wallet-pages";
 // CRO Lotto server logic (ported from the original Hono server). Runs on the Worker only.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { verifyAdr36, verifyAminoProof, verifyDirectProof, verifyDirectAsAmino } from "./adr36.server";

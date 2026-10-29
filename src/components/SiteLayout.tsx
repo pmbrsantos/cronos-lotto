@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { BarChart3, Gem, History, Home, Info, ShieldCheck, Wallet } from "lucide-react";
+import { BarChart3, Gem, History, Home, Info, ShieldCheck, Ticket, Wallet } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { trackVisit } from "@/lib/visits";
 
@@ -33,9 +33,15 @@ export function SiteLayout({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
-          <Link to="/prizes" className="bg-gold inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary-foreground">
-            <Wallet className="h-4 w-4" /> My Prizes
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link to="/tickets" aria-label="My Tickets" className="inline-flex items-center gap-2 rounded-lg border border-primary/40 px-3 py-2 text-sm font-semibold text-primary"
+              activeProps={{ className: "bg-accent" }}>
+              <Ticket className="h-4 w-4" /> <span className="hidden sm:inline">My Tickets</span>
+            </Link>
+            <Link to="/prizes" aria-label="My Prizes" className="bg-gold inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary-foreground">
+              <Wallet className="h-4 w-4" /> <span className="hidden sm:inline">My Prizes</span>
+            </Link>
+          </div>
         </div>
       </header>
 
