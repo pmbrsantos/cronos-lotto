@@ -433,7 +433,7 @@ export async function handle(r: Req): Promise<Res> {
     const rows = await q(db.rpc("lotto_ticket_wallets", { _search: (query.get("search") ?? "").trim().slice(0, 80), _limit: limit === "all" ? 100000 : limit, _offset: offset }));
     return ok({ wallets: rows.map((x: any) => ({ address: x.address, stakeAmount: String(x.stake_amount), ticketCount: Number(x.ticket_count), newest: x.newest })), total: Number(rows[0]?.total ?? 0) });
   }
-  if (GET && (p = m("/api/admin/tickets/wallet/:address"))) return ok({ tickets: await walletTickets(p["address"]!) });
+  if (GET && (p = m("/api/admin/tickets/wallet/:address"))) return ok(await walletTickets(p["address"]!, { limit: 5000, offset: 0 }));
   if (GET && m("/api/admin/tickets")) {
     const rows = await q(db.from("tickets").select("id,number,is_active,is_custom,created_at,wallets(address)").eq("is_active", true).order("created_at", { ascending: false }).limit(Math.min(1000, num(query.get("limit") || 100))));
     return ok({ tickets: rows.map((t: any) => ({ id: t.id, numbers: t.number, walletAddress: t.wallets?.address, isActive: t.is_active, type: t.is_custom ? "Custom" : "Auto", createdAt: t.created_at })) });
@@ -597,6 +597,6 @@ async function addressDetails(address: string) {
   const visits = await q<any[]>(db.from("visits").select("ip,country,platform,browser,user_agent,created_at").eq("address", address).order("created_at", { ascending: false }).limit(50));
   const w = await walletByAddress(address);
   const tickets = w ? (await db.from("tickets").select("id", { count: "exact", head: true }).eq("wallet_id", w.id).eq("is_active", true)).count ?? 0 : 0;
-  const prizes = await walletPrizes(address);
+  const prizes = await walletPrizes(address, { limit: 1, offset: 0 });
   return { address, wallet: w ? { stakeAmount: String(w.stake_amount), isBanned: w.is_banned, lastSyncAt: w.last_sync_at, createdAt: w.created_at } : null, activeTickets: tickets, prizeStats: prizes.stats, visits };
 }
