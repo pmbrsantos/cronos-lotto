@@ -31,7 +31,9 @@ function Prizes() {
           { header: "Draw", cell: (r) => <b>{r.drawNumber ?? r.draw?.drawNumber ? `#${r.drawNumber ?? r.draw?.drawNumber}` : "—"}</b> },
           { header: "Tier", cell: (r) => <Badge tone="warn">{tierLabel(r.matchCount)} ({r.matchCount}/6)</Badge> },
           { header: "Amount", cell: (r) => fmtCRO(r.amount ?? 0) },
-          { header: "Status", cell: (r) => <Badge tone={statusTone(r.status)}>{r.status}</Badge> },
+          { header: "Status", cell: (r) => r.status === "PAID" && r.transactionHash
+            ? <a href={`https://www.mintscan.io/crypto-org/tx/${r.transactionHash}`} target="_blank" rel="noreferrer" title="View payment on Mintscan" className="underline"><Badge tone="ok">PAID</Badge></a>
+            : <Badge tone={statusTone(r.status)}>{r.status}</Badge> },
           { header: "Wallet", cell: (r) => <span className="font-mono text-xs">{r.walletAddress ?? r.wallet?.address}</span> },
           { header: "Ticket", cell: (r) => <Balls size="sm" numbers={toNums(r.ticket?.numbersArray ?? r.ticket?.numbers ?? r.ticketNumbers)} /> },
           { header: "Expires", cell: (r) => fmtD(r.expiresAt) },
