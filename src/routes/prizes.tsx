@@ -3,10 +3,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut, RefreshCw, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Loading, PageHeader, Panel } from "@/components/lotto";
+import { Balls, Loading, PageHeader, Panel } from "@/components/lotto";
+import { toNums } from "@/lib/admin";
 import { WalletDialog } from "@/components/WalletDialog";
 import { fmtCRO, fmtDate, shortAddr } from "@/lib/api";
-import { authenticate, claimAll, clearSession, connectExtension, getWalletPrizes, loadSession, refreshStake, type WalletKind, type WalletSession } from "@/lib/wallet";
+import { authenticate, claimAll, clearSession, connectExtension, getWalletPrizes, getWalletTickets, loadSession, refreshStake, type WalletKind, type WalletSession } from "@/lib/wallet";
 import type { PhoneApp } from "@/lib/walletconnect";
 import { cn } from "@/lib/utils";
 
