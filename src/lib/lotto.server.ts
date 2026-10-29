@@ -511,6 +511,12 @@ function nextThursday() {
   return d.toISOString();
 }
 
+async function walletTickets(address: string) {
+  const w = (await q(db.from("wallets").select("id").eq("address", address).limit(1)))[0];
+  if (!w) return [];
+  const rows = await q(db.from("tickets").select("id,number,is_custom,created_at").eq("wallet_id", w.id).eq("is_active", true).order("created_at", { ascending: false }).limit(5000));
+  return rows.map((t: any) => ({ id: t.id, numbers: t.number, type: t.is_custom ? "Custom" : "Auto", createdAt: t.created_at }));
+}
 async function walletPrizes(address: string) {
   const w = await walletByAddress(address);
   const empty = { totalPrizes: 0, totalWon: "0", totalClaimed: "0", pendingCount: 0, pendingAmount: "0", expiringCount: 0, expiringAmount: "0" };
