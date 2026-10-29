@@ -492,6 +492,16 @@ export type Database = {
         Args: { pool: number; seed: string; winning: string }
         Returns: Json
       }
+      lotto_ticket_wallets: {
+        Args: { _limit: number; _offset: number; _search: string }
+        Returns: {
+          address: string
+          newest: string
+          stake_amount: number
+          ticket_count: number
+          total: number
+        }[]
+      }
     }
     Enums: {
       app_role: "SUPER_ADMIN" | "ADMIN"

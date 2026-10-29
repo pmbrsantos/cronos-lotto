@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { adminHead } from "@/lib/admin-head";
@@ -35,7 +35,7 @@ function Draws() {
       <AdminTitle title="Draw History" />
       <ListState q={q}>
         <AdminTable rows={rows} cols={[
-          { header: "Draw #", cell: (r) => <b>#{r.drawNumber}</b> },
+          { header: "Draw #", cell: (r) => <Link to="/draws/$drawNumber" params={{ drawNumber: String(r.drawNumber) }} target="_blank" className="font-bold text-primary underline">#{r.drawNumber}</Link> },
           { header: "Prize pool", cell: (r) => fmtCRO(r.prizePool ?? 0) },
           { header: "Winning numbers", cell: (r) => <Balls size="sm" numbers={toNums(r.winningNumbersArray ?? r.winningNumbers)} /> },
           { header: "Executed at", cell: (r) => (r.executedAt ? fmtDate(r.executedAt) : r.status ?? "—") },

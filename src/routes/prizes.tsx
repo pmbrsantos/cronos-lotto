@@ -3,10 +3,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut, RefreshCw, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Loading, PageHeader, Panel } from "@/components/lotto";
+import { Balls, Loading, PageHeader, Panel } from "@/components/lotto";
+import { toNums } from "@/lib/admin";
 import { WalletDialog } from "@/components/WalletDialog";
 import { fmtCRO, fmtDate, shortAddr } from "@/lib/api";
-import { authenticate, claimAll, clearSession, connectExtension, getWalletPrizes, loadSession, refreshStake, type WalletKind, type WalletSession } from "@/lib/wallet";
+import { authenticate, claimAll, clearSession, connectExtension, getWalletPrizes, getWalletTickets, loadSession, refreshStake, type WalletKind, type WalletSession } from "@/lib/wallet";
 import type { PhoneApp } from "@/lib/walletconnect";
 import { cn } from "@/lib/utils";
 
@@ -142,7 +143,30 @@ function Prizes() {
             </div>
           </Panel>
         ))}
+        {session && VALID.test(addr) && <MyTickets session={session} />}
       </div>
     </>
+  );
+}
+
+function MyTickets({ session }: { session: WalletSession }) {
+  const t = useQuery({ queryKey: ["walletTickets", session.address], queryFn: () => getWalletTickets(session) });
+  return (
+    <Panel>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div><div className="text-sm text-muted-foreground">My Tickets</div><div className="text-gold text-3xl font-bold">{t.data?.tickets.length ?? "—"}</div></div>
+        <div className="text-sm text-muted-foreground">1 ticket per 200 CRO staked</div>
+      </div>
+      <div className="mt-6 space-y-2">
+        {t.isLoading ? <Loading /> : t.isError ? <p className="text-muted-foreground">Couldn't load tickets right now. Please try again.</p> : t.data?.tickets.length === 0 ? (
+          <p className="text-muted-foreground">No active tickets yet — stake at least 200 CRO to join the next draw.</p>
+        ) : t.data?.tickets.map((x) => (
+          <div key={x.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-secondary px-4 py-3">
+            <Balls size="sm" numbers={toNums(x.numbers)} />
+            <span className="text-xs text-muted-foreground">{x.type}</span>
+          </div>
+        ))}
+      </div>
+    </Panel>
   );
 }

@@ -155,3 +155,7 @@ export type WalletPrizes = {
 export async function getWalletPrizes(session: WalletSession): Promise<WalletPrizes> {
   return post(`/wallet/prizes/${session.address}`, { walletToken: session.walletToken });
 }
+export type WalletTicket = { id: string; numbers: string; type: string; createdAt: string };
+export async function getWalletTickets(session: WalletSession): Promise<{ tickets: WalletTicket[] }> {
+  return post(`/wallet/tickets/${session.address}`, { walletToken: session.walletToken });
+}
