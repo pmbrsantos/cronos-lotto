@@ -272,6 +272,10 @@ export async function handle(r: Req): Promise<Res> {
     if (!(await walletTokenValid(p["address"]!, r.body?.walletToken))) return err(401, "Please connect your wallet again");
     return ok(await walletPrizes(p["address"]!));
   }
+  if (POST && (p = m("/wallet/tickets/:address"))) {
+    if (!(await walletTokenValid(p["address"]!, r.body?.walletToken))) return err(401, "Please connect your wallet again");
+    return ok({ tickets: await walletTickets(p["address"]!) });
+  }
   if (POST && m("/wallet/challenge")) {
     const { address, purpose } = r.body ?? {};
     if (typeof address !== "string" || !/^cro1[0-9a-z]{38,58}$/.test(address) || (purpose !== "login" && purpose !== "claim")) return err(400, "Validation failed");
@@ -423,6 +427,12 @@ export async function handle(r: Req): Promise<Res> {
     await q(db.from("tickets").update({ is_active: false }).eq("wallet_id", p["id"]));
     return ok({ success: true });
   }
+  if (GET && m("/api/admin/tickets/wallets")) {
+    const { limit, offset } = payoutRange(query);
+    const rows = await q(db.rpc("lotto_ticket_wallets", { _search: (query.get("search") ?? "").trim().slice(0, 80), _limit: limit === "all" ? 100000 : limit, _offset: offset }));
+    return ok({ wallets: rows.map((x: any) => ({ address: x.address, stakeAmount: String(x.stake_amount), ticketCount: Number(x.ticket_count), newest: x.newest })), total: Number(rows[0]?.total ?? 0) });
+  }
+  if (GET && (p = m("/api/admin/tickets/wallet/:address"))) return ok({ tickets: await walletTickets(p["address"]!) });
   if (GET && m("/api/admin/tickets")) {
     const rows = await q(db.from("tickets").select("id,number,is_active,is_custom,created_at,wallets(address)").eq("is_active", true).order("created_at", { ascending: false }).limit(Math.min(1000, num(query.get("limit") || 100))));
     return ok({ tickets: rows.map((t: any) => ({ id: t.id, numbers: t.number, walletAddress: t.wallets?.address, isActive: t.is_active, type: t.is_custom ? "Custom" : "Auto", createdAt: t.created_at })) });
