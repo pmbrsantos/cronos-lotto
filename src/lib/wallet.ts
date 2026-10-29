@@ -151,11 +151,12 @@ export async function refreshStake(session: WalletSession): Promise<WalletSessio
 export type WalletPrizes = {
   stats: { totalPrizes: number; totalWon: string; totalClaimed: string; pendingCount: number; pendingAmount: string; expiringCount: number };
   recentPrizes: { id: string; tierName: string; matchCount: number; amount: string; status: string; txHash?: string | null; paidAt?: string | null; expiresAt: string; createdAt: string }[];
+  total: number;
 };
-export async function getWalletPrizes(session: WalletSession): Promise<WalletPrizes> {
-  return post(`/wallet/prizes/${session.address}`, { walletToken: session.walletToken });
+export async function getWalletPrizes(session: WalletSession, page = 1, size = 25): Promise<WalletPrizes> {
+  return post(`/wallet/prizes/${session.address}`, { walletToken: session.walletToken, limit: size, offset: (page - 1) * size });
 }
 export type WalletTicket = { id: string; numbers: string; type: string; createdAt: string };
-export async function getWalletTickets(session: WalletSession): Promise<{ tickets: WalletTicket[] }> {
-  return post(`/wallet/tickets/${session.address}`, { walletToken: session.walletToken });
+export async function getWalletTickets(session: WalletSession, page = 1, size = 50): Promise<{ tickets: WalletTicket[]; total: number }> {
+  return post(`/wallet/tickets/${session.address}`, { walletToken: session.walletToken, limit: size, offset: (page - 1) * size });
 }

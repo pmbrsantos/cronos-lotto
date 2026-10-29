@@ -270,11 +270,11 @@ export async function handle(r: Req): Promise<Res> {
   if (POST && (p = m("/wallet/prizes/:address"))) {
     // Only the signed-in owner of the wallet can read its prize history.
     if (!(await walletTokenValid(p["address"]!, r.body?.walletToken))) return err(401, "Please connect your wallet again");
-    return ok(await walletPrizes(p["address"]!));
+    return ok(await walletPrizes(p["address"]!, walletRange(r.body, 100)));
   }
   if (POST && (p = m("/wallet/tickets/:address"))) {
     if (!(await walletTokenValid(p["address"]!, r.body?.walletToken))) return err(401, "Please connect your wallet again");
-    return ok({ tickets: await walletTickets(p["address"]!) });
+    return ok(await walletTickets(p["address"]!, walletRange(r.body, 200)));
   }
   if (POST && m("/wallet/challenge")) {
     const { address, purpose } = r.body ?? {};
@@ -511,17 +511,18 @@ function nextThursday() {
   return d.toISOString();
 }
 
-async function walletTickets(address: string) {
+async function walletTickets(address: string, { limit, offset }: { limit: number; offset: number }) {
   const w = (await q(db.from("wallets").select("id").eq("address", address).limit(1)))[0];
-  if (!w) return [];
-  const rows = await q(db.from("tickets").select("id,number,is_custom,created_at").eq("wallet_id", w.id).eq("is_active", true).order("created_at", { ascending: false }).limit(5000));
-  return rows.map((t: any) => ({ id: t.id, numbers: t.number, type: t.is_custom ? "Custom" : "Auto", createdAt: t.created_at }));
+  if (!w) return { tickets: [], total: 0 };
+  const res = await db.from("tickets").select("id,number,is_custom,created_at", { count: "exact" }).eq("wallet_id", w.id).eq("is_active", true).order("created_at", { ascending: false }).order("id").range(offset, offset + limit - 1);
+  if (res.error) throw new Error(res.error.message);
+  return { tickets: (res.data ?? []).map((t: any) => ({ id: t.id, numbers: t.number, type: t.is_custom ? "Custom" : "Auto", createdAt: t.created_at })), total: res.count ?? 0 };
 }
-async function walletPrizes(address: string) {
+async function walletPrizes(address: string, { limit, offset }: { limit: number; offset: number }) {
   const w = await walletByAddress(address);
   const empty = { totalPrizes: 0, totalWon: "0", totalClaimed: "0", pendingCount: 0, pendingAmount: "0", expiringCount: 0, expiringAmount: "0" };
-  if (!w) return { wallet: { id: null, address, stakeAmount: "0" }, stats: empty, recentPrizes: [], claimablePrizes: [] };
-  const all = await q(db.from("prizes").select("*").eq("wallet_id", w.id).order("created_at", { ascending: false }));
+  if (!w) return { wallet: { id: null, address, stakeAmount: "0" }, stats: empty, recentPrizes: [], claimablePrizes: [], total: 0 };
+  const all = await q(db.from("prizes").select("*").eq("wallet_id", w.id).order("created_at", { ascending: false }).order("id"));
   const now = Date.now(), soon = now + 30 * 864e5;
   const claimable = all.filter((x: any) => x.status === "PENDING" && Date.parse(x.expires_at) > now);
   const expiring = claimable.filter((x: any) => Date.parse(x.expires_at) <= soon);
@@ -530,7 +531,8 @@ async function walletPrizes(address: string) {
   return {
     wallet: { id: w.id, address, stakeAmount: String(w.stake_amount) },
     stats: { totalPrizes: all.length, totalWon: sum(all), totalClaimed: sum(all.filter((x: any) => x.status === "CLAIMED")), pendingCount: claimable.length, pendingAmount: sum(claimable), expiringCount: expiring.length, expiringAmount: sum(expiring) },
-    recentPrizes: all.slice(0, 25).map(shape),
+    recentPrizes: all.slice(offset, offset + limit).map(shape),
+    total: all.length,
     claimablePrizes: claimable.map(shape),
   };
 }
