@@ -1,3 +1,4 @@
+import { walletRange } from "./wallet-pages";
 // CRO Lotto server logic (ported from the original Hono server). Runs on the Worker only.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { verifyAdr36, verifyAminoProof, verifyDirectProof, verifyDirectAsAmino } from "./adr36.server";
@@ -270,11 +271,11 @@ export async function handle(r: Req): Promise<Res> {
   if (POST && (p = m("/wallet/prizes/:address"))) {
     // Only the signed-in owner of the wallet can read its prize history.
     if (!(await walletTokenValid(p["address"]!, r.body?.walletToken))) return err(401, "Please connect your wallet again");
-    return ok(await walletPrizes(p["address"]!));
+    return ok(await walletPrizes(p["address"]!, walletRange(r.body, 100)));
   }
   if (POST && (p = m("/wallet/tickets/:address"))) {
     if (!(await walletTokenValid(p["address"]!, r.body?.walletToken))) return err(401, "Please connect your wallet again");
-    return ok({ tickets: await walletTickets(p["address"]!) });
+    return ok(await walletTickets(p["address"]!, walletRange(r.body, 200)));
   }
   if (POST && m("/wallet/challenge")) {
     const { address, purpose } = r.body ?? {};
@@ -432,7 +433,7 @@ export async function handle(r: Req): Promise<Res> {
     const rows = await q(db.rpc("lotto_ticket_wallets", { _search: (query.get("search") ?? "").trim().slice(0, 80), _limit: limit === "all" ? 100000 : limit, _offset: offset }));
     return ok({ wallets: rows.map((x: any) => ({ address: x.address, stakeAmount: String(x.stake_amount), ticketCount: Number(x.ticket_count), newest: x.newest })), total: Number(rows[0]?.total ?? 0) });
   }
-  if (GET && (p = m("/api/admin/tickets/wallet/:address"))) return ok({ tickets: await walletTickets(p["address"]!) });
+  if (GET && (p = m("/api/admin/tickets/wallet/:address"))) return ok(await walletTickets(p["address"]!, { limit: 5000, offset: 0 }));
   if (GET && m("/api/admin/tickets")) {
     const rows = await q(db.from("tickets").select("id,number,is_active,is_custom,created_at,wallets(address)").eq("is_active", true).order("created_at", { ascending: false }).limit(Math.min(1000, num(query.get("limit") || 100))));
     return ok({ tickets: rows.map((t: any) => ({ id: t.id, numbers: t.number, walletAddress: t.wallets?.address, isActive: t.is_active, type: t.is_custom ? "Custom" : "Auto", createdAt: t.created_at })) });
@@ -511,17 +512,18 @@ function nextThursday() {
   return d.toISOString();
 }
 
-async function walletTickets(address: string) {
+async function walletTickets(address: string, { limit, offset }: { limit: number; offset: number }) {
   const w = (await q(db.from("wallets").select("id").eq("address", address).limit(1)))[0];
-  if (!w) return [];
-  const rows = await q(db.from("tickets").select("id,number,is_custom,created_at").eq("wallet_id", w.id).eq("is_active", true).order("created_at", { ascending: false }).limit(5000));
-  return rows.map((t: any) => ({ id: t.id, numbers: t.number, type: t.is_custom ? "Custom" : "Auto", createdAt: t.created_at }));
+  if (!w) return { tickets: [], total: 0 };
+  const res = await db.from("tickets").select("id,number,is_custom,created_at", { count: "exact" }).eq("wallet_id", w.id).eq("is_active", true).order("created_at", { ascending: false }).order("id").range(offset, offset + limit - 1);
+  if (res.error) throw new Error(res.error.message);
+  return { tickets: (res.data ?? []).map((t: any) => ({ id: t.id, numbers: t.number, type: t.is_custom ? "Custom" : "Auto", createdAt: t.created_at })), total: res.count ?? 0 };
 }
-async function walletPrizes(address: string) {
+async function walletPrizes(address: string, { limit, offset }: { limit: number; offset: number }) {
   const w = await walletByAddress(address);
   const empty = { totalPrizes: 0, totalWon: "0", totalClaimed: "0", pendingCount: 0, pendingAmount: "0", expiringCount: 0, expiringAmount: "0" };
-  if (!w) return { wallet: { id: null, address, stakeAmount: "0" }, stats: empty, recentPrizes: [], claimablePrizes: [] };
-  const all = await q(db.from("prizes").select("*").eq("wallet_id", w.id).order("created_at", { ascending: false }));
+  if (!w) return { wallet: { id: null, address, stakeAmount: "0" }, stats: empty, recentPrizes: [], claimablePrizes: [], total: 0 };
+  const all = await q(db.from("prizes").select("*").eq("wallet_id", w.id).order("created_at", { ascending: false }).order("id"));
   const now = Date.now(), soon = now + 30 * 864e5;
   const claimable = all.filter((x: any) => x.status === "PENDING" && Date.parse(x.expires_at) > now);
   const expiring = claimable.filter((x: any) => Date.parse(x.expires_at) <= soon);
@@ -530,7 +532,8 @@ async function walletPrizes(address: string) {
   return {
     wallet: { id: w.id, address, stakeAmount: String(w.stake_amount) },
     stats: { totalPrizes: all.length, totalWon: sum(all), totalClaimed: sum(all.filter((x: any) => x.status === "CLAIMED")), pendingCount: claimable.length, pendingAmount: sum(claimable), expiringCount: expiring.length, expiringAmount: sum(expiring) },
-    recentPrizes: all.slice(0, 25).map(shape),
+    recentPrizes: all.slice(offset, offset + limit).map(shape),
+    total: all.length,
     claimablePrizes: claimable.map(shape),
   };
 }
@@ -594,6 +597,6 @@ async function addressDetails(address: string) {
   const visits = await q<any[]>(db.from("visits").select("ip,country,platform,browser,user_agent,created_at").eq("address", address).order("created_at", { ascending: false }).limit(50));
   const w = await walletByAddress(address);
   const tickets = w ? (await db.from("tickets").select("id", { count: "exact", head: true }).eq("wallet_id", w.id).eq("is_active", true)).count ?? 0 : 0;
-  const prizes = await walletPrizes(address);
+  const prizes = await walletPrizes(address, { limit: 1, offset: 0 });
   return { address, wallet: w ? { stakeAmount: String(w.stake_amount), isBanned: w.is_banned, lastSyncAt: w.last_sync_at, createdAt: w.created_at } : null, activeTickets: tickets, prizeStats: prizes.stats, visits };
 }

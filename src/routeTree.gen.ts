@@ -15,6 +15,7 @@ import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as PrizesRouteImport } from './routes/prizes'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StatsRouteImport } from './routes/stats'
+import { Route as TicketsRouteImport } from './routes/tickets'
 import { Route as ValidatorRouteImport } from './routes/validator'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminDrawsRouteImport } from './routes/admin.draws'
@@ -59,6 +60,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const StatsRoute = StatsRouteImport.update({
   id: '/stats',
   path: '/stats',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TicketsRoute = TicketsRouteImport.update({
+  id: '/tickets',
+  path: '/tickets',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ValidatorRoute = ValidatorRouteImport.update({
@@ -144,6 +150,7 @@ export interface FileRoutesByFullPath {
   '/prizes': typeof PrizesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stats': typeof StatsRoute
+  '/tickets': typeof TicketsRoute
   '/validator': typeof ValidatorRoute
   '/admin/draws': typeof AdminDrawsRoute
   '/admin/jobs': typeof AdminJobsRoute
@@ -166,6 +173,7 @@ export interface FileRoutesByTo {
   '/prizes': typeof PrizesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stats': typeof StatsRoute
+  '/tickets': typeof TicketsRoute
   '/validator': typeof ValidatorRoute
   '/admin/draws': typeof AdminDrawsRoute
   '/admin/jobs': typeof AdminJobsRoute
@@ -190,6 +198,7 @@ export interface FileRoutesById {
   '/prizes': typeof PrizesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stats': typeof StatsRoute
+  '/tickets': typeof TicketsRoute
   '/validator': typeof ValidatorRoute
   '/admin/draws': typeof AdminDrawsRoute
   '/admin/jobs': typeof AdminJobsRoute
@@ -215,6 +224,7 @@ export interface FileRouteTypes {
     | '/prizes'
     | '/sitemap.xml'
     | '/stats'
+    | '/tickets'
     | '/validator'
     | '/admin/draws'
     | '/admin/jobs'
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/prizes'
     | '/sitemap.xml'
     | '/stats'
+    | '/tickets'
     | '/validator'
     | '/admin/draws'
     | '/admin/jobs'
@@ -260,6 +271,7 @@ export interface FileRouteTypes {
     | '/prizes'
     | '/sitemap.xml'
     | '/stats'
+    | '/tickets'
     | '/validator'
     | '/admin/draws'
     | '/admin/jobs'
@@ -284,6 +296,7 @@ export interface RootRouteChildren {
   PrizesRoute: typeof PrizesRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StatsRoute: typeof StatsRoute
+  TicketsRoute: typeof TicketsRoute
   ValidatorRoute: typeof ValidatorRoute
   DrawsDrawNumberRoute: typeof DrawsDrawNumberRoute
   DrawsIndexRoute: typeof DrawsIndexRoute
@@ -333,6 +346,13 @@ declare module '@tanstack/react-router' {
       path: '/stats'
       fullPath: '/stats'
       preLoaderRoute: typeof StatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tickets': {
+      id: '/tickets'
+      path: '/tickets'
+      fullPath: '/tickets'
+      preLoaderRoute: typeof TicketsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/validator': {
@@ -478,6 +498,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrizesRoute: PrizesRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StatsRoute: StatsRoute,
+  TicketsRoute: TicketsRoute,
   ValidatorRoute: ValidatorRoute,
   DrawsDrawNumberRoute: DrawsDrawNumberRoute,
   DrawsIndexRoute: DrawsIndexRoute,
