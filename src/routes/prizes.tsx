@@ -142,6 +142,7 @@ function Prizes() {
             </div>
           </Panel>
         ))}
+        {session && VALID.test(addr) && <MyTickets session={session} />}
       </div>
     </>
   );
