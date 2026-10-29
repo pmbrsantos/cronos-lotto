@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/prizes")({
   staticData: { sitemap: true },
-  validateSearch: (s: Record<string, unknown>): { page?: number } => (s.page && payoutPage(s.page) > 1 ? { page: payoutPage(s.page) } : {}),
+  validateSearch: (s: Record<string, unknown>): { page?: number } => (s["page"] && payoutPage(s["page"]) > 1 ? { page: payoutPage(s["page"]) } : {}),
   head: () => ({
     meta: [
       { title: "My Prizes — CRO Lotto" },

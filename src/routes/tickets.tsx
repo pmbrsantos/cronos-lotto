@@ -10,7 +10,7 @@ import { payoutPage } from "@/lib/payout-pagination";
 
 export const Route = createFileRoute("/tickets")({
   staticData: { sitemap: true },
-  validateSearch: (s: Record<string, unknown>): { page?: number } => (s.page && payoutPage(s.page) > 1 ? { page: payoutPage(s.page) } : {}),
+  validateSearch: (s: Record<string, unknown>): { page?: number } => (s["page"] && payoutPage(s["page"]) > 1 ? { page: payoutPage(s["page"]) } : {}),
   head: () => ({
     meta: [
       { title: "My Tickets — CRO Lotto" },
