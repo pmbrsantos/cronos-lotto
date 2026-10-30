@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_audit_log: {
+        Row: {
+          action: string
+          actor_email: string | null
+          created_at: string
+          details: Json | null
+          id: string
+        }
+        Insert: {
+          action: string
+          actor_email?: string | null
+          created_at?: string
+          details?: Json | null
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor_email?: string | null
+          created_at?: string
+          details?: Json | null
+          id?: string
+        }
+        Relationships: []
+      }
       draws: {
         Row: {
           created_at: string
@@ -209,7 +233,10 @@ export type Database = {
           jackpot_wallet_address: string | null
           minimum_prize: number
           payment_bot_mnemonic_enc: string | null
+          payment_wallet_changed_at: string | null
           payout_bot_enabled: boolean
+          payout_max_per_day: number
+          payout_max_per_run: number
           payout_password_hash: string | null
           payout_username: string | null
           reown_project_id: string
@@ -226,7 +253,10 @@ export type Database = {
           jackpot_wallet_address?: string | null
           minimum_prize?: number
           payment_bot_mnemonic_enc?: string | null
+          payment_wallet_changed_at?: string | null
           payout_bot_enabled?: boolean
+          payout_max_per_day?: number
+          payout_max_per_run?: number
           payout_password_hash?: string | null
           payout_username?: string | null
           reown_project_id?: string
@@ -243,7 +273,10 @@ export type Database = {
           jackpot_wallet_address?: string | null
           minimum_prize?: number
           payment_bot_mnemonic_enc?: string | null
+          payment_wallet_changed_at?: string | null
           payout_bot_enabled?: boolean
+          payout_max_per_day?: number
+          payout_max_per_run?: number
           payout_password_hash?: string | null
           payout_username?: string | null
           reown_project_id?: string

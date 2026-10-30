@@ -349,8 +349,13 @@ export async function handle(r: Req): Promise<Res> {
   // ----- admin -----
   const a = await adminUser(r.headers);
   if (!a) return err(401, "Please sign in");
-  if (GET && m("/auth/me")) return ok({ user: { id: a.user.id, email: a.user.email, isAdmin: !!a.role, role: a.role?.role, name: a.role?.name } });
+  if (GET && m("/auth/me")) { if (a.role) {
+    // One sign-in entry per admin per hour, with the caller's IP and country.
+    const recent = (await db.from("admin_audit_log").select("id").eq("actor_email", a.user.email).eq("action", "admin_session").gte("created_at", new Date(Date.now() - 36e5).toISOString()).limit(1)).data;
+    if (!recent?.length) await db.from("admin_audit_log").insert({ actor_email: a.user.email, action: "admin_session", details: { ip: r.headers.get("cf-connecting-ip"), country: r.headers.get("cf-ipcountry"), agent: r.headers.get("user-agent") } });
+  } return ok({ user: { id: a.user.id, email: a.user.email, isAdmin: !!a.role, role: a.role?.role, name: a.role?.name } }); }
   if (!a.role) return err(403, "This account doesn't have admin access");
+  const audit = (action: string, details?: unknown) => db.from("admin_audit_log").insert({ actor_email: a.user.email, action, details: details ?? null });
 
   if (GET && m("/api/admin/stats/visitors")) return ok(await visitorStats(query.get("period") ?? "daily"));
   if (GET && (p = m("/api/admin/stats/address/:address"))) return ok(await addressDetails(p["address"]!));
@@ -360,11 +365,11 @@ export async function handle(r: Req): Promise<Res> {
   }
   if (GET && m("/api/admin/site-settings")) {
     const s = await settings();
-    return ok({ settings: { ticketCost: num(s.ticket_cost), minimumPrize: num(s.minimum_prize), jackpotWalletAddress: s.jackpot_wallet_address, hotWalletAddress: s.hot_wallet_address, validatorAddress: s.validator_address, validatorMoniker: s.validator_moniker, chainRestUrl: s.chain_rest_url, payoutBotEnabled: !!s.payout_bot_enabled, paymentBotMnemonic: s.payment_bot_mnemonic_enc || process.env["PAYMENT_BOT_MNEMONIC"] ? "*********" : "", payoutBot: await (await import("./payout.server")).botInfo(), ...maskedConnections(s) } });
+    return ok({ settings: { ticketCost: num(s.ticket_cost), minimumPrize: num(s.minimum_prize), jackpotWalletAddress: s.jackpot_wallet_address, hotWalletAddress: s.hot_wallet_address, validatorAddress: s.validator_address, validatorMoniker: s.validator_moniker, chainRestUrl: s.chain_rest_url, payoutBotEnabled: !!s.payout_bot_enabled, payoutMaxPerRun: num(s.payout_max_per_run), payoutMaxPerDay: num(s.payout_max_per_day), paymentBotMnemonic: s.payment_bot_mnemonic_enc ? "*********" : "", paymentWalletChangedAt: s.payment_wallet_changed_at, payoutBot: await (await import("./payout.server")).botInfo(), ...maskedConnections(s) } });
   }
   if (method === "PUT" && m("/api/admin/site-settings")) {
     const b = r.body ?? {};
-    const map: Record<string, string> = { ticketCost: "ticket_cost", minimumPrize: "minimum_prize", jackpotWalletAddress: "jackpot_wallet_address", hotWalletAddress: "hot_wallet_address", validatorAddress: "validator_address", validatorMoniker: "validator_moniker", chainRestUrl: "chain_rest_url" };
+    const map: Record<string, string> = { ticketCost: "ticket_cost", minimumPrize: "minimum_prize", jackpotWalletAddress: "jackpot_wallet_address", hotWalletAddress: "hot_wallet_address", validatorAddress: "validator_address", validatorMoniker: "validator_moniker", chainRestUrl: "chain_rest_url", payoutMaxPerRun: "payout_max_per_run", payoutMaxPerDay: "payout_max_per_day" };
     const upd: Record<string, unknown> = { updated_at: new Date().toISOString() };
     for (const [k, c] of Object.entries(map)) if (k in b) upd[c] = b[k] === "" ? null : b[k];
     try {
@@ -374,9 +379,12 @@ export async function handle(r: Req): Promise<Res> {
       if (typeof mn === "string" && mn.trim() && mn !== "*********") {
         const pb = await import("./payout.server");
         upd["payment_bot_mnemonic_enc"] = await pb.encryptMnemonic(pb.normalizeMnemonic(mn));
+        upd["payment_wallet_changed_at"] = new Date().toISOString();
+        upd["payout_bot_enabled"] = false; // a new wallet must be checked with a manual run first
       }
     } catch (error) { return err(400, (error as Error).message); }
     await q(db.from("site_settings").update(upd).eq("id", "singleton"));
+    await audit("settings_update", { fields: Object.keys(upd).filter((k) => k !== "updated_at"), paymentWalletReplaced: "payment_bot_mnemonic_enc" in upd });
     return ok({ success: true });
   }
   if (GET && m("/api/admin/payouts")) {
@@ -401,7 +409,17 @@ export async function handle(r: Req): Promise<Res> {
   if (GET && (p = m("/api/admin/payouts/:id"))) {
     return ok({ items: await q(db.from("payout_run_items").select("*").eq("run_id", p["id"]).order("draw_number", { ascending: false })) });
   }
+  if (POST && m("/api/admin/payouts/clear-wallet")) {
+    await q(db.from("site_settings").update({ payment_bot_mnemonic_enc: null, payout_bot_enabled: false, payment_wallet_changed_at: new Date().toISOString() }).eq("id", "singleton"));
+    await audit("payment_wallet_removed");
+    return ok({ success: true });
+  }
+  if (GET && m("/api/admin/audit-log")) {
+    const rows = await q(db.from("admin_audit_log").select("*").order("created_at", { ascending: false }).limit(200));
+    return ok({ entries: rows });
+  }
   if (POST && m("/api/admin/payouts/run")) {
+    await audit("manual_payout");
     try { return ok(await (await import("./payout.server")).runPayout("manual")); }
     catch (e) { return err(500, (e as Error).message); }
   }

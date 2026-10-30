@@ -21,3 +21,17 @@ describe("payment bot rules", () => {
     expect(r.total).toBe(10n * 10n ** 8n);
   });
 });
+
+import { overLimit, unexplainedDrop } from "./payout-plan";
+describe("payout safety limits", () => {
+  it("stops a run above the per-run limit", () => expect(overLimit(301, 0, 300, 1000)).not.toBeNull());
+  it("stops a run that would pass the daily limit", () => expect(overLimit(100, 950, 300, 1000)).not.toBeNull());
+  it("allows a run within both limits", () => expect(overLimit(100, 800, 300, 1000)).toBeNull());
+});
+describe("unexplained balance drop", () => {
+  const prev = { status: "NOTHING_TO_PAY", balance_before: 700, total_amount: 0, fee_basecro: 0, signer_address: "cro1a" };
+  it("flags CRO that left without a logged run", () => expect(unexplainedDrop(prev, "cro1a", 32.25)).toBe(667.75));
+  it("explains a paid run's prizes and fee", () => expect(unexplainedDrop({ ...prev, status: "PAID", total_amount: 39.31, fee_basecro: 10000 }, "cro1a", 660.6899)).toBe(0));
+  it("ignores deposits", () => expect(unexplainedDrop(prev, "cro1a", 900)).toBe(0));
+  it("ignores a changed wallet", () => expect(unexplainedDrop(prev, "cro1b", 1)).toBe(0));
+});

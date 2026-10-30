@@ -39,7 +39,7 @@ function Payouts() {
   return (
     <>
       <AdminTitle title="Payouts" actions={<Btn tone="gold" disabled={busy} onClick={run}><Send className="h-4 w-4" /> {busy ? "Paying…" : "Run payout now"}</Btn>} />
-      <p className="mb-4 text-sm text-muted-foreground">Automatic payouts run every 4 hours when switched on in Settings. Each run pays up to 50 claimed prizes in one transaction.</p>
+      <p className="mb-4 text-sm text-muted-foreground">Automatic payouts run every 4 hours when switched on in Settings. Each run pays up to 50 claimed prizes in one transaction, within the per-run and daily CRO limits set in Settings. If CRO leaves the wallet without a logged run, the bot stops and switches automatic payouts off.</p>
       <div className="mb-4 flex items-center gap-3">
         <label htmlFor="payout-limit" className="text-sm text-muted-foreground">Runs per page</label>
         <Select value={String(limit)} onValueChange={(value) => { setOpen(null); navigate({ search: { page: 1, limit: payoutPageSize(value) } }); }}>
