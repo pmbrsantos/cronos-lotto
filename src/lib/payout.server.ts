@@ -153,7 +153,7 @@ export async function runPayout(trigger: "schedule" | "manual") {
     const allDone = sent.length === plan.groups.length && failed === 0;
     const status = okGroups === 0 ? "FAILED" : !allDone ? "PARTIAL" : unconfirmed ? "SENT_UNCONFIRMED" : "PAID";
     const paidGroups = sent.map((x) => x.g);
-    await finish({ ...base, status, tx_hash: sent[0].hash, error: errText,
+    await finish({ ...base, status, tx_hash: sent[0]!.hash, error: errText,
       prize_count: paidGroups.reduce((n, g) => n + g.prizeIds.length, 0),
       total_amount: Number(paidGroups.reduce((t, g) => t + g.total, 0n)) / 1e8,
       fee_basecro: Number(plan.txFee) * sent.length });

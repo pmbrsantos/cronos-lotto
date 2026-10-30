@@ -46,7 +46,7 @@ describe("one payment per wallet", () => {
     const g = groupByAddress(mixed);
     expect(g.length).toBe(2);
     expect(g[0]).toEqual({ address: "cro1a", total: 15n * 10n ** 8n, prizeIds: ["1", "3", "4"] });
-    expect(g[1].total).toBe(920_000_000n);
+    expect(g[1]?.total).toBe(920_000_000n);
   });
   it("charges one transaction fee per wallet", () => {
     const r = planPayout(mixed, 10n ** 12n);
