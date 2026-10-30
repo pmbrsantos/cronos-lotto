@@ -85,6 +85,13 @@
       "when": 1793278378637,
       "tag": "0011_ticket_wallet_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1793340902754,
+      "tag": "0012_payout_safety",
+      "breakpoints": true
     }
   ]
 }
