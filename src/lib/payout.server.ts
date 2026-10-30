@@ -149,7 +149,7 @@ export async function runPayout(trigger: "schedule" | "manual") {
       if (st === "SENT_UNCONFIRMED") unconfirmed++;
       await db.from("payout_run_items").update({ status: st }).eq("run_id", run.id).eq("address", g.address);
     }
-    const okGroups = sent.filter((_, i) => i >= 0).length - failed;
+    const okGroups = sent.length - failed;
     const allDone = sent.length === plan.groups.length && failed === 0;
     const status = okGroups === 0 ? "FAILED" : !allDone ? "PARTIAL" : unconfirmed ? "SENT_UNCONFIRMED" : "PAID";
     const paidGroups = sent.map((x) => x.g);
