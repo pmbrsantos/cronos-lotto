@@ -35,3 +35,21 @@ describe("unexplained balance drop", () => {
   it("ignores deposits", () => expect(unexplainedDrop(prev, "cro1a", 900)).toBe(0));
   it("ignores a changed wallet", () => expect(unexplainedDrop(prev, "cro1b", 1)).toBe(0));
 });
+
+import { groupByAddress } from "./payout-plan";
+describe("one payment per wallet", () => {
+  const mixed = [
+    { prize_id: "1", address: "cro1a", amount: 5 }, { prize_id: "2", address: "cro1b", amount: 9.2 },
+    { prize_id: "3", address: "cro1a", amount: 5 }, { prize_id: "4", address: "cro1a", amount: 5 },
+  ];
+  it("sums each wallet's prizes into one payment", () => {
+    const g = groupByAddress(mixed);
+    expect(g.length).toBe(2);
+    expect(g[0]).toEqual({ address: "cro1a", total: 15n * 10n ** 8n, prizeIds: ["1", "3", "4"] });
+    expect(g[1]?.total).toBe(920_000_000n);
+  });
+  it("charges one transaction fee per wallet", () => {
+    const r = planPayout(mixed, 10n ** 12n);
+    expect(r.fee).toBe(r.txFee * 2n);
+  });
+});

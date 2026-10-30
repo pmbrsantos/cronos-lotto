@@ -77,6 +77,8 @@ export type Database = {
           match_count: number | null
           prize_id: string
           run_id: string
+          status: string | null
+          tx_hash: string | null
         }
         Insert: {
           address: string
@@ -86,6 +88,8 @@ export type Database = {
           match_count?: number | null
           prize_id: string
           run_id: string
+          status?: string | null
+          tx_hash?: string | null
         }
         Update: {
           address?: string
@@ -95,6 +99,8 @@ export type Database = {
           match_count?: number | null
           prize_id?: string
           run_id?: string
+          status?: string | null
+          tx_hash?: string | null
         }
         Relationships: [
           {

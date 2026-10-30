@@ -11,15 +11,28 @@ export function feeFor(count: number) {
 }
 
 export type PayoutItem = { prize_id: string; address: string; amount: number | string };
+export type PayoutGroup = { address: string; total: bigint; prizeIds: string[] };
 
-/** Decides whether a batch can be paid with the given balance (in basecro). */
+/** One payment per wallet: sums each wallet's prizes, keeping first-seen order. */
+export function groupByAddress(items: PayoutItem[]): PayoutGroup[] {
+  const m = new Map<string, PayoutGroup>();
+  for (const i of items) {
+    const g = m.get(i.address) ?? { address: i.address, total: 0n, prizeIds: [] };
+    g.total += toBasecro(i.amount); g.prizeIds.push(i.prize_id); m.set(i.address, g);
+  }
+  return [...m.values()];
+}
+
+/** Decides whether a batch can be paid with the given balance (in basecro). Each wallet is a separate one-transfer transaction. */
 export function planPayout(items: PayoutItem[], balance: bigint) {
   const batch = items.slice(0, MAX_PRIZES_PER_RUN);
+  const groups = groupByAddress(batch);
   const total = batch.reduce((s, i) => s + toBasecro(i.amount), 0n);
-  const { gas, fee } = feeFor(batch.length);
-  if (!batch.length) return { ok: false as const, reason: "NOTHING", batch, total, gas, fee };
-  if (balance < total + fee) return { ok: false as const, reason: "INSUFFICIENT_BALANCE", batch, total, gas, fee };
-  return { ok: true as const, batch, total, gas, fee };
+  const per = feeFor(1);
+  const gas = per.gas, fee = per.fee * BigInt(groups.length);
+  if (!batch.length) return { ok: false as const, reason: "NOTHING", batch, groups, total, gas, fee, txFee: per.fee };
+  if (balance < total + fee) return { ok: false as const, reason: "INSUFFICIENT_BALANCE", batch, groups, total, gas, fee, txFee: per.fee };
+  return { ok: true as const, batch, groups, total, gas, fee, txFee: per.fee };
 }
 
 /** Stops a run whose total would go over the per-run or per-day CRO limit (amounts in CRO). */
@@ -34,7 +47,7 @@ export type PrevRun = { status: string; balance_before: number | null; total_amo
 /** CRO missing from the wallet that no logged run explains (0 when none). Deposits never count as a drop. */
 export function unexplainedDrop(prev: PrevRun | null | undefined, address: string, balanceCro: number): number {
   if (!prev || prev.balance_before == null || prev.signer_address !== address) return 0;
-  const sent = ["PAID", "SENT_UNCONFIRMED"].includes(prev.status) ? Number(prev.total_amount ?? 0) + Number(prev.fee_basecro ?? 0) / 1e8 : 0;
+  const sent = ["PAID", "SENT_UNCONFIRMED", "PARTIAL"].includes(prev.status) ? Number(prev.total_amount ?? 0) + Number(prev.fee_basecro ?? 0) / 1e8 : 0;
   const drop = Number(prev.balance_before) - sent - balanceCro;
   return drop > 0.001 ? Math.round(drop * 1e8) / 1e8 : 0;
 }
