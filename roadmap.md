@@ -8,4 +8,5 @@
 - [x] Add and verify paginated Admin Draw History: all 224 draws reached with real admin data, including #29 from July 2022; next/previous and page persistence checked; eight tests passed.
 - [ ] Investigate draw #2490's near-zero pool and correct it once the intended treatment of locked funds is confirmed.
 - [x] Verify reported transfer: 667.75215772 CRO sent October 29 10:34:47 UTC; no matching payout run and no bot memo. Origin of signature remains unverified.
-- [ ] Containment and security review of reported wallet compromise; awaiting authorization to pause payouts and run a full security review.
+- [x] Pause automatic payouts after reported wallet compromise; confirmed disabled in live settings.
+- [ ] Full security review: basic checks found no issues; deep review is running and results are pending.
