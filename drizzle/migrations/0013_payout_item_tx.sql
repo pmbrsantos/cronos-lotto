@@ -1,0 +1,1 @@
+ALTER TABLE public.payout_run_items ADD COLUMN IF NOT EXISTS tx_hash text, ADD COLUMN IF NOT EXISTS status text;
