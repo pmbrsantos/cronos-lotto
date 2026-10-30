@@ -6,7 +6,7 @@
 - [x] Verify settings updates, access restrictions and wallet configuration; run tests.
 - [x] Retain zero-stake participants as inactive and default the Participants list to active; verified 70 active, 401 inactive and all 471 retained with real admin data; four rule tests passed.
 - [x] Add and verify paginated Admin Draw History: all 224 draws reached with real admin data, including #29 from July 2022; next/previous and page persistence checked; eight tests passed.
-- [ ] Correct draw #2490's recorded pool using its existing snapshot plus locked principal; recalculate only unpaid Silver prizes and verify on the draw page. Future draw rules remain unchanged.
+- [x] Correct draw #2490's recorded pool to 22,910.94962895 CRO using its existing snapshot plus locked principal; verified 10 unpaid Silver prizes at 9.203843968614678899 CRO, one paid Silver and 142 Bronze unchanged, and the draw page displays the corrected pool. Future draw rules remain unchanged.
 - [x] Verify reported transfer: 667.75215772 CRO sent October 29 10:34:47 UTC; no matching payout run and no bot memo. Origin of signature remains unverified.
 - [x] Pause automatic payouts after reported wallet compromise; confirmed disabled in live settings.
 - [x] Full security review: basic and deep scans found no issues; nothing points to the site as the source of the leak.
