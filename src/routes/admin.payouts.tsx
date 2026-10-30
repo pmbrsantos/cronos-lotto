@@ -74,9 +74,23 @@ function Payouts() {
 
 function RunItems({ id }: { id: string }) {
   const q = useQuery({ queryKey: ["admin", "payout-items", id], queryFn: () => adminFetch(`/api/admin/payouts/${id}`).then((r) => r.items) });
+  const wallets = Object.values((q.data ?? []).reduce((m: Record<string, any>, r: any) => {
+    const w = (m[r.address] ??= { address: r.address, count: 0, total: 0, tx_hash: r.tx_hash, status: r.status });
+    w.count++; w.total += Number(r.amount); return m;
+  }, {}));
   return (
     <div>
-      <h2 className="mb-3 text-lg font-semibold">Prizes in this run</h2>
+      <h2 className="mb-3 text-lg font-semibold">Payments by wallet</h2>
+      <ListState q={q}>
+        <AdminTable rows={wallets} cols={[
+          { header: "Address", cell: (r: any) => <span className="break-all font-mono text-xs">{r.address}</span> },
+          { header: "Prizes", cell: (r: any) => r.count },
+          { header: "Total", cell: (r: any) => `${r.total.toFixed(2)} CRO` },
+          { header: "TX", cell: (r: any) => tx(r.tx_hash) },
+          { header: "Status", cell: (r: any) => r.status ? <Badge tone={statusTone(r.status)}>{r.status}</Badge> : "—" },
+        ]} />
+      </ListState>
+      <h2 className="mb-3 mt-6 text-lg font-semibold">Prizes in this run</h2>
       <ListState q={q}>
         <AdminTable rows={q.data ?? []} cols={[
           { header: "Address", cell: (r) => <span className="break-all font-mono text-xs">{r.address}</span> },
