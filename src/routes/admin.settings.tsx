@@ -18,7 +18,7 @@ export const Route = createFileRoute("/admin/settings")({ staticData: { sitemap:
   { name: "robots", content: "noindex" },
 ] }), component: SettingsPage });
 
-const HIDDEN = new Set(["id", "createdAt", "updatedAt"]);
+const HIDDEN = new Set(["id", "createdAt", "updatedAt", "paymentWalletChangedAt"]);
 const label = (k: string) => k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
 
 function SettingsPage() {
@@ -48,14 +48,23 @@ function SettingsPage() {
     finally { setSaving(false); }
   }
 
+  async function removeWallet() {
+    if (!confirm("Remove the payment wallet's recovery phrase from the site? Automatic payouts will be switched off.")) return;
+    try { await adminFetch("/api/admin/payouts/clear-wallet", { method: "POST" }); toast.success("Payment wallet removed"); await qc.invalidateQueries({ queryKey: ["admin"] }); }
+    catch (x) { toast.error((x as Error).message); }
+  }
+
   return (
     <>
       <AdminTitle title="Site Settings" />
       <ListState q={q}>
-        {(() => { const b = s["payoutBot"] as { address?: string | null; balance?: string | null; error?: string } | undefined; return (
+        {(() => { const b = s["payoutBot"] as { address?: string | null; balance?: string | null; error?: string; unexplainedDrop?: number } | undefined; return (
           <div className="mb-6 rounded-xl border bg-card p-4 text-sm">
             <p className="font-semibold">Payment Bot wallet</p>
             {b?.address ? <p className="mt-1 break-all font-mono text-xs">{b.address} · {b.balance ?? "?"} CRO</p> : <p className="mt-1 text-muted-foreground">{b?.error ?? "Save a Payment Bot Mnemonic below to set up automatic prize payments."}</p>}
+            {!!b?.unexplainedDrop && <p className="mt-2 font-semibold text-destructive">Warning: {b.unexplainedDrop} CRO left this wallet without a logged payout.</p>}
+            <p className="mt-2 text-xs text-muted-foreground">Use a wallet only for payouts, holding about one week of prizes. Saving a new phrase switches automatic payouts off until you check it with a manual run.</p>
+            {b?.address && <Button type="button" variant="destructive" size="sm" className="mt-3" onClick={removeWallet}>Remove payment wallet</Button>}
           </div>); })()}
         <form key={q.dataUpdatedAt} onSubmit={save} className="grid gap-4 sm:grid-cols-2">
           {fields.filter(([k]) => !CONNECTION_FIELDS.some(field => field === k)).map(([k, v]) => {
@@ -87,6 +96,35 @@ function SettingsPage() {
           <div className="flex justify-end sm:col-span-2"><Button type="submit" disabled={saving}><Save className="h-4 w-4" />{saving ? "Saving…" : "Save Settings"}</Button></div>
         </form>
       </ListState>
+      <AuditLog />
     </>
+  );
+}
+
+function AuditLog() {
+  const q = useQuery({ queryKey: ["admin", "audit-log"], queryFn: () => adminFetch<{ entries: any[] }>("/api/admin/audit-log") });
+  const names: Record<string, string> = { admin_session: "Signed in", settings_update: "Changed settings", payment_wallet_removed: "Removed payment wallet", manual_payout: "Ran payout manually" };
+  return (
+    <section className="mt-10">
+      <h2 className="mb-3 text-lg font-semibold">Admin activity</h2>
+      <ListState q={q}>
+        <div className="overflow-x-auto rounded-xl border">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50 text-left"><tr><th className="p-2">When</th><th className="p-2">Admin</th><th className="p-2">Action</th><th className="p-2">Details</th></tr></thead>
+            <tbody>
+              {(q.data?.entries ?? []).map((e) => (
+                <tr key={e.id} className="border-t">
+                  <td className="whitespace-nowrap p-2">{new Date(e.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</td>
+                  <td className="p-2">{e.actor_email}</td>
+                  <td className="p-2">{names[e.action] ?? e.action}</td>
+                  <td className="p-2 font-mono text-xs text-muted-foreground">{e.details ? [e.details.ip, e.details.country, e.details.fields?.join(", "), e.details.paymentWalletReplaced ? "new payment wallet" : null].filter(Boolean).join(" · ") : ""}</td>
+                </tr>
+              ))}
+              {!q.data?.entries?.length && <tr><td colSpan={4} className="p-3 text-muted-foreground">No activity recorded yet.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </ListState>
+    </section>
   );
 }
