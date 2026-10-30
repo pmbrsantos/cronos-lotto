@@ -9,4 +9,6 @@
 - [ ] Investigate draw #2490's near-zero pool and correct it once the intended treatment of locked funds is confirmed.
 - [x] Verify reported transfer: 667.75215772 CRO sent October 29 10:34:47 UTC; no matching payout run and no bot memo. Origin of signature remains unverified.
 - [x] Pause automatic payouts after reported wallet compromise; confirmed disabled in live settings.
-- [ ] Full security review: basic checks found no issues; deep review is running and results are pending.
+- [x] Full security review: basic and deep scans found no issues; nothing points to the site as the source of the leak.
+- [x] Configure new payout wallet and verify a manual payment: 15 prizes, 75.00000001 CRO, tx 62819DD8..., memo "CRO Lotto - prize payment"; automatic payouts switched back on and the payout wallet record points at the new address.
+- [ ] Jackpot display and pool still read the compromised wallet cro1suef2... (22,910.95 CRO locked); user to move those funds and confirm the new jackpot address.
