@@ -99,7 +99,7 @@ export async function runPayout(trigger: "schedule" | "manual") {
       return { status: plan.reason };
     }
     const since = new Date(Date.now() - 864e5).toISOString();
-    const today = (await db.from("payout_runs").select("total_amount").in("status", ["PAID", "SENT_UNCONFIRMED"]).gte("started_at", since)).data ?? [];
+    const today = (await db.from("payout_runs").select("total_amount").in("status", ["PAID", "SENT_UNCONFIRMED", "PARTIAL"]).gte("started_at", since)).data ?? [];
     const limitMsg = overLimit(Number(plan.total) / 1e8, today.reduce((t: number, x: any) => t + Number(x.total_amount ?? 0), 0), Number(s.payout_max_per_run ?? 300), Number(s.payout_max_per_day ?? 1000));
     if (limitMsg) { await unlock(); await finish({ ...base, status: "LIMIT_REACHED", error: limitMsg }); return { status: "LIMIT_REACHED" }; }
     await db.from("payout_run_items").insert(plan.batch.map((i: any) => ({ run_id: run.id, prize_id: i.prize_id, address: i.address, amount: i.amount, draw_number: i.draw_number, match_count: i.match_count })));
@@ -108,33 +108,56 @@ export async function runPayout(trigger: "schedule" | "manual") {
     const a = acc.account?.base_account ?? acc.account ?? {};
     const { j: ni } = await getJson(`${sg.base}/cosmos/base/tendermint/v1beta1/node_info`).catch(() => ({ j: {} as any }));
     const chainId = ni?.default_node_info?.network || "crypto-org-chain-mainnet-1";
-    const body = txBody(plan.batch.map((i) => sendMsg(sg.address, i.address, String(BigInt(Math.round(Number(i.amount) * 1e8))))), PAYOUT_MEMO);
-    const auth = txAuthInfo(sg.pub, BigInt(a.sequence ?? 0), plan.fee, plan.gas);
-    const sig = secp256k1.sign(sha256(signDocBytes(body, auth, chainId, BigInt(a.account_number ?? 0))), sg.priv, { lowS: true }).toCompactRawBytes();
-    const { j: br } = await getJson(`${sg.base}/cosmos/tx/v1beta1/txs`, { method: "POST", body: JSON.stringify({ tx_bytes: base64.encode(txRaw(body, auth, sig)), mode: "BROADCAST_MODE_SYNC" }) });
-    const tr = br.tx_response ?? {};
-    if (!tr.txhash || tr.code) {
-      await unlock();
-      await finish({ ...base, status: "FAILED", error: tr.raw_log || br.message || "Broadcast rejected" });
-      return { status: "FAILED" };
+    const accNum = BigInt(a.account_number ?? 0);
+    let seq = BigInt(a.sequence ?? 0);
+
+    // One transaction per wallet, each with a single transfer of that wallet's total.
+    const sent: { g: typeof plan.groups[number]; hash: string }[] = [];
+    let errText: string | null = null;
+    for (const g of plan.groups) {
+      const body = txBody([sendMsg(sg.address, g.address, String(g.total))], PAYOUT_MEMO);
+      const auth = txAuthInfo(sg.pub, seq, plan.txFee, plan.gas);
+      const sig = secp256k1.sign(sha256(signDocBytes(body, auth, chainId, accNum)), sg.priv, { lowS: true }).toCompactRawBytes();
+      const { j: br } = await getJson(`${sg.base}/cosmos/tx/v1beta1/txs`, { method: "POST", body: JSON.stringify({ tx_bytes: base64.encode(txRaw(body, auth, sig)), mode: "BROADCAST_MODE_SYNC" }) }).catch((e) => ({ j: { message: (e as Error).message } as any }));
+      const tr = br.tx_response ?? {};
+      if (!tr.txhash || tr.code) { errText = `${g.address}: ${tr.raw_log || br.message || "Broadcast rejected"}`; break; }
+      // Accepted by the network: mark paid right away so a prize can never be paid twice.
+      const now = new Date().toISOString();
+      await db.from("prizes").update({ paid_at: now, transaction_hash: tr.txhash, updated_at: now }).in("id", g.prizeIds).eq("status", "CLAIMED");
+      await db.from("payout_run_items").update({ tx_hash: tr.txhash, status: "SENT_UNCONFIRMED" }).eq("run_id", run.id).eq("address", g.address);
+      sent.push({ g, hash: tr.txhash });
+      seq++;
     }
-    // Accepted by the network: mark paid right away so a prize can never be paid twice.
-    const now = new Date().toISOString();
-    await db.from("prizes").update({ paid_at: now, transaction_hash: tr.txhash, updated_at: now }).eq("payout_run_id", run.id).eq("status", "CLAIMED");
-    let status = "SENT_UNCONFIRMED", errText: string | null = null;
-    for (let i = 0; i < 8; i++) {
-      await new Promise((r) => setTimeout(r, 3000));
-      const { status: st, j } = await getJson(`${sg.base}/cosmos/tx/v1beta1/txs/${tr.txhash}`).catch(() => ({ status: 0, j: {} as any }));
-      if (st === 200 && j.tx_response) {
-        if (j.tx_response.code) {
-          status = "FAILED"; errText = j.tx_response.raw_log || "Transaction failed on chain";
-          await db.from("prizes").update({ paid_at: null, transaction_hash: null, payout_run_id: null }).eq("payout_run_id", run.id);
-        } else status = "PAID";
-        break;
+    await unlock(); // releases prizes of wallets not paid in this run
+    if (!sent.length) { await finish({ ...base, status: "FAILED", error: errText }); return { status: "FAILED" }; }
+
+    let failed = 0, unconfirmed = 0;
+    for (const { g, hash } of sent) {
+      let st = "SENT_UNCONFIRMED";
+      for (let i = 0; i < 8; i++) {
+        await new Promise((r) => setTimeout(r, 3000));
+        const { status: hs, j } = await getJson(`${sg.base}/cosmos/tx/v1beta1/txs/${hash}`).catch(() => ({ status: 0, j: {} as any }));
+        if (hs === 200 && j.tx_response) {
+          if (j.tx_response.code) {
+            st = "FAILED"; failed++;
+            errText = [errText, `${g.address}: ${j.tx_response.raw_log || "Transaction failed on chain"}`].filter(Boolean).join("; ");
+            await db.from("prizes").update({ paid_at: null, transaction_hash: null, payout_run_id: null }).in("id", g.prizeIds);
+          } else st = "PAID";
+          break;
+        }
       }
+      if (st === "SENT_UNCONFIRMED") unconfirmed++;
+      await db.from("payout_run_items").update({ status: st }).eq("run_id", run.id).eq("address", g.address);
     }
-    await finish({ ...base, status, tx_hash: tr.txhash, error: errText });
-    return { status, txHash: tr.txhash, prizes: plan.batch.length };
+    const okGroups = sent.filter((_, i) => i >= 0).length - failed;
+    const allDone = sent.length === plan.groups.length && failed === 0;
+    const status = okGroups === 0 ? "FAILED" : !allDone ? "PARTIAL" : unconfirmed ? "SENT_UNCONFIRMED" : "PAID";
+    const paidGroups = sent.map((x) => x.g);
+    await finish({ ...base, status, tx_hash: sent[0].hash, error: errText,
+      prize_count: paidGroups.reduce((n, g) => n + g.prizeIds.length, 0),
+      total_amount: Number(paidGroups.reduce((t, g) => t + g.total, 0n)) / 1e8,
+      fee_basecro: Number(plan.txFee) * sent.length });
+    return { status, txHashes: sent.map((x) => x.hash), prizes: plan.batch.length };
   } catch (e) {
     await unlock();
     await finish({ status: "FAILED", error: (e as Error).message });
