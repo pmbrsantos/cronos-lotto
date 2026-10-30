@@ -8,7 +8,7 @@ import { sha256 } from "@noble/hashes/sha2";
 import { ripemd160 } from "@noble/hashes/legacy";
 import { base64, bech32 } from "@scure/base";
 import { sendMsg, txAuthInfo, txBody, txRaw, signDocBytes } from "./proto";
-import { PAYOUT_MEMO, MAX_PRIZES_PER_RUN, planPayout } from "./payout-plan";
+import { PAYOUT_MEMO, MAX_PRIZES_PER_RUN, planPayout, overLimit, unexplainedDrop } from "./payout-plan";
 import { settings } from "./lotto.server";
 
 const db = supabaseAdmin as any;
@@ -36,7 +36,7 @@ export function normalizeMnemonic(m: string) {
 
 async function signer() {
   const s: any = await settings();
-  const m = s.payment_bot_mnemonic_enc ? await decryptMnemonic(s.payment_bot_mnemonic_enc) : process.env["PAYMENT_BOT_MNEMONIC"];
+  const m = s.payment_bot_mnemonic_enc ? await decryptMnemonic(s.payment_bot_mnemonic_enc) : null;
   if (!m) return null;
   const key = HDKey.fromMasterSeed(mnemonicToSeedSync(normalizeMnemonic(m))).derive("m/44'/394'/0'/0/0");
   const pub = key.publicKey!, priv = key.privateKey!;
@@ -55,11 +55,16 @@ async function balanceOf(base: string, address: string) {
   return BigInt(j?.balance?.amount ?? "0");
 }
 
+async function lastRun() {
+  return (await db.from("payout_runs").select("status, balance_before, total_amount, fee_basecro, signer_address").not("balance_before", "is", null).order("started_at", { ascending: false }).limit(1).maybeSingle()).data;
+}
+
 export async function botInfo() {
   try {
     const sg = await signer();
     if (!sg) return { address: null, balance: null };
-    return { address: sg.address, balance: String(Number(await balanceOf(sg.base, sg.address)) / 1e8) };
+    const bal = Number(await balanceOf(sg.base, sg.address)) / 1e8;
+    return { address: sg.address, balance: String(bal), unexplainedDrop: unexplainedDrop(await lastRun(), sg.address, bal) };
   } catch (e) { return { address: null, balance: null, error: (e as Error).message }; }
 }
 
@@ -77,7 +82,15 @@ export async function runPayout(trigger: "schedule" | "manual") {
     const { data, error } = await db.rpc("lotto_lock_payout", { _run: run.id, _max: MAX_PRIZES_PER_RUN });
     if (error) throw new Error(error.message);
     locked = data ?? [];
+    const prev = await lastRun();
     const balance = await balanceOf(sg.base, sg.address);
+    const drop = unexplainedDrop(prev, sg.address, Number(balance) / 1e8);
+    if (drop > 0) {
+      await unlock();
+      await db.from("site_settings").update({ payout_bot_enabled: false }).eq("id", "singleton");
+      await finish({ signer_address: sg.address, balance_before: Number(balance) / 1e8, status: "BALANCE_ALERT", error: `${drop} CRO left the wallet without a logged payout. Automatic payouts switched off.` });
+      return { status: "BALANCE_ALERT" };
+    }
     const plan = planPayout(locked, balance);
     const base = { signer_address: sg.address, balance_before: Number(balance) / 1e8, prize_count: plan.batch.length, total_amount: Number(plan.total) / 1e8, fee_basecro: Number(plan.fee) };
     if (!plan.ok) {
@@ -85,6 +98,10 @@ export async function runPayout(trigger: "schedule" | "manual") {
       await finish({ ...base, status: plan.reason === "NOTHING" ? "NOTHING_TO_PAY" : "INSUFFICIENT_BALANCE", error: plan.reason === "NOTHING" ? null : "Wallet balance can't cover all prizes plus the fee" });
       return { status: plan.reason };
     }
+    const since = new Date(Date.now() - 864e5).toISOString();
+    const today = (await db.from("payout_runs").select("total_amount").in("status", ["PAID", "SENT_UNCONFIRMED"]).gte("started_at", since)).data ?? [];
+    const limitMsg = overLimit(Number(plan.total) / 1e8, today.reduce((t: number, x: any) => t + Number(x.total_amount ?? 0), 0), Number(s.payout_max_per_run ?? 300), Number(s.payout_max_per_day ?? 1000));
+    if (limitMsg) { await unlock(); await finish({ ...base, status: "LIMIT_REACHED", error: limitMsg }); return { status: "LIMIT_REACHED" }; }
     await db.from("payout_run_items").insert(plan.batch.map((i: any) => ({ run_id: run.id, prize_id: i.prize_id, address: i.address, amount: i.amount, draw_number: i.draw_number, match_count: i.match_count })));
 
     const { j: acc } = await getJson(`${sg.base}/cosmos/auth/v1beta1/accounts/${sg.address}`);
