@@ -158,6 +158,13 @@ async function adminUser(h: Headers) {
 
 
 
+export const BLOCKED_WALLETS = new Set(["cro1mm3g7ezjcaat0uqncuh4mv9uks9s30j3mzme7t"]);
+async function isBlockedWallet(address: string) {
+  if (!/^cro1[0-9a-z]{38,58}$/.test(address)) return false;
+  if (BLOCKED_WALLETS.has(address)) return true;
+  const w = await q(db.from("wallets").select("is_banned").eq("address", address).maybeSingle());
+  return !!w?.is_banned;
+}
 async function walletByAddress(address: string) {
   return q(db.from("wallets").select("*").eq("address", address).maybeSingle());
 }
@@ -242,6 +249,12 @@ export async function handle(r: Req): Promise<Res> {
   };
   const GET = method === "GET", POST = method === "POST";
   let p: Record<string, string> | null;
+
+  // Blocked wallets: refuse any wallet action (connect, sign-in, prizes, tickets, claims, visits).
+  if (seg[0] === "wallet" || seg[0] === "visit" || seg[0] === "visits" || seg[0] === "track") {
+    const addrs = [seg[seg.length - 1], r.body?.address].filter((a): a is string => typeof a === "string");
+    for (const a of addrs) if (await isBlockedWallet(decodeURIComponent(a))) return err(403, "This wallet is not allowed to use CRO Lotto");
+  }
 
   // ----- public -----
   if (GET && m("/config/version")) return ok({ version: "2.0" });
