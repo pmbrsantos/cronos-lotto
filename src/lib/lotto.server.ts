@@ -349,7 +349,11 @@ export async function handle(r: Req): Promise<Res> {
   // ----- admin -----
   const a = await adminUser(r.headers);
   if (!a) return err(401, "Please sign in");
-  if (GET && m("/auth/me")) { if (a.role) await db.from("admin_audit_log").insert({ actor_email: a.user.email, action: "admin_session" }); return ok({ user: { id: a.user.id, email: a.user.email, isAdmin: !!a.role, role: a.role?.role, name: a.role?.name } }); }
+  if (GET && m("/auth/me")) { if (a.role) {
+    // One sign-in entry per admin per hour, with the caller's IP and country.
+    const recent = (await db.from("admin_audit_log").select("id").eq("actor_email", a.user.email).eq("action", "admin_session").gte("created_at", new Date(Date.now() - 36e5).toISOString()).limit(1)).data;
+    if (!recent?.length) await db.from("admin_audit_log").insert({ actor_email: a.user.email, action: "admin_session", details: { ip: r.headers.get("cf-connecting-ip"), country: r.headers.get("cf-ipcountry"), agent: r.headers.get("user-agent") } });
+  } return ok({ user: { id: a.user.id, email: a.user.email, isAdmin: !!a.role, role: a.role?.role, name: a.role?.name } }); }
   if (!a.role) return err(403, "This account doesn't have admin access");
   const audit = (action: string, details?: unknown) => db.from("admin_audit_log").insert({ actor_email: a.user.email, action, details: details ?? null });
 
