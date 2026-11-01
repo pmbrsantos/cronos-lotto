@@ -10,6 +10,7 @@ import { base64, bech32 } from "@scure/base";
 import { sendMsg, txAuthInfo, txBody, txRaw, signDocBytes } from "./proto";
 import { PAYOUT_MEMO, MAX_PRIZES_PER_RUN, planPayout, overLimit, unexplainedDrop } from "./payout-plan";
 import { settings } from "./lotto.server";
+import { restakeFee } from "./restake-fees";
 
 const db = supabaseAdmin as any;
 const te = new TextEncoder(), td = new TextDecoder();
@@ -56,7 +57,38 @@ async function balanceOf(base: string, address: string) {
 }
 
 async function lastRun() {
-  return (await db.from("payout_runs").select("status, balance_before, total_amount, fee_basecro, signer_address").not("balance_before", "is", null).order("started_at", { ascending: false }).limit(1).maybeSingle()).data;
+  return (await db.from("payout_runs").select("status, started_at, balance_before, total_amount, fee_basecro, signer_address").not("balance_before", "is", null).order("started_at", { ascending: false }).limit(1).maybeSingle()).data;
+}
+
+async function checkedDrop(base: string, address: string, balanceCro: number, prev: Awaited<ReturnType<typeof lastRun>>) {
+  const drop = unexplainedDrop(prev, address, balanceCro);
+  if (!drop || !prev?.started_at) return drop;
+  const since = Date.parse(prev.started_at);
+  if (!Number.isFinite(since)) return drop;
+  let fees = 0n;
+  const seen = new Set<string>();
+  // A failed or incomplete history read never silently clears a security warning.
+  try {
+    for (let page = 1; page <= 10; page++) {
+      const url = new URL(`${base}/cosmos/tx/v1beta1/txs`);
+      url.searchParams.set('query', `message.sender='${address}'`);
+      url.searchParams.set('order_by', 'ORDER_BY_DESC');
+      url.searchParams.set('limit', '100');
+      url.searchParams.set('page', String(page));
+      const { status, j } = await getJson(url.toString());
+      if (status !== 200 || !Array.isArray(j.tx_responses) || !Array.isArray(j.txs) || j.txs.length !== j.tx_responses.length) return drop;
+      if (!j.tx_responses.length) return unexplainedDrop(prev, address, balanceCro, Number(fees) / 1e8);
+      for (let i = 0; i < j.tx_responses.length; i++) {
+        const r = j.tx_responses[i];
+        const time = Date.parse(r.timestamp);
+        if (!Number.isFinite(time) || !r.txhash || seen.has(r.txhash)) return drop;
+        if (time < since) return unexplainedDrop(prev, address, balanceCro, Number(fees) / 1e8);
+        seen.add(r.txhash);
+        fees += restakeFee(j.txs[i], address);
+      }
+    }
+  } catch { /* Retain the original alert when history cannot be verified. */ }
+  return drop;
 }
 
 export async function botInfo() {
@@ -64,7 +96,7 @@ export async function botInfo() {
     const sg = await signer();
     if (!sg) return { address: null, balance: null };
     const bal = Number(await balanceOf(sg.base, sg.address)) / 1e8;
-    return { address: sg.address, balance: String(bal), unexplainedDrop: unexplainedDrop(await lastRun(), sg.address, bal) };
+    return { address: sg.address, balance: String(bal), unexplainedDrop: await checkedDrop(sg.base, sg.address, bal, await lastRun()) };
   } catch (e) { return { address: null, balance: null, error: (e as Error).message }; }
 }
 
@@ -84,7 +116,7 @@ export async function runPayout(trigger: "schedule" | "manual") {
     locked = data ?? [];
     const prev = await lastRun();
     const balance = await balanceOf(sg.base, sg.address);
-    const drop = unexplainedDrop(prev, sg.address, Number(balance) / 1e8);
+    const drop = await checkedDrop(sg.base, sg.address, Number(balance) / 1e8, prev);
     if (drop > 0) {
       await unlock();
       await db.from("site_settings").update({ payout_bot_enabled: false }).eq("id", "singleton");
