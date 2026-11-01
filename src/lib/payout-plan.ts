@@ -45,9 +45,9 @@ export function overLimit(totalCro: number, paidTodayCro: number, maxPerRun: num
 export type PrevRun = { status: string; balance_before: number | null; total_amount: number | null; fee_basecro: number | null; signer_address: string | null };
 
 /** CRO missing from the wallet that no logged run explains (0 when none). Deposits never count as a drop. */
-export function unexplainedDrop(prev: PrevRun | null | undefined, address: string, balanceCro: number): number {
+export function unexplainedDrop(prev: PrevRun | null | undefined, address: string, balanceCro: number, verifiedRestakeFeesCro = 0): number {
   if (!prev || prev.balance_before == null || prev.signer_address !== address) return 0;
   const sent = ["PAID", "SENT_UNCONFIRMED", "PARTIAL"].includes(prev.status) ? Number(prev.total_amount ?? 0) + Number(prev.fee_basecro ?? 0) / 1e8 : 0;
-  const drop = Number(prev.balance_before) - sent - balanceCro;
+  const drop = Number(prev.balance_before) - sent - balanceCro - verifiedRestakeFeesCro;
   return drop > 0.001 ? Math.round(drop * 1e8) / 1e8 : 0;
 }
