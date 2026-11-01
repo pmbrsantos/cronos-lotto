@@ -73,7 +73,7 @@ export const fmtD = (v?: string) => (v ? new Date(v).toLocaleDateString("en-GB",
 
 export type PayoutBotInfo = { address?: string | null; balance?: string | null; error?: string; unexplainedDrop?: number };
 
-export function PayoutWalletCard({ bot, onRemove, mnemonicHint = "in Settings" }: { bot?: PayoutBotInfo; onRemove?: () => void; mnemonicHint?: string }) {
+export function PayoutWalletCard({ bot, onRemove, mnemonicHint = "in Settings" }: { bot?: PayoutBotInfo | undefined; onRemove?: (() => void) | undefined; mnemonicHint?: string | undefined }) {
   return (
     <div className="mb-6 rounded-xl border bg-card p-4 text-sm">
       <p className="font-semibold">Payment Bot wallet</p>
