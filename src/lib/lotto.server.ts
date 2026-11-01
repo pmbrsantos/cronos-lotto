@@ -85,7 +85,10 @@ export async function jackpotInfo(includeLocked = true) {
   const liquid = num(bal.balances?.find((b: any) => b.denom === "basecro")?.amount) / DECIMALS;
   const staked = dels.reduce((t, d) => t + num(d.balance.amount), 0) / DECIMALS;
   const locked = lockedBalance(positions, addr);
-  return { balance: String(liquid + staked + locked), liquidBalance: String(liquid), stakedBalance: String(staked), lockedBalance: String(locked), walletAddress: addr, lastUpdated: now };
+  // The payment bot wallet's CRO counts toward the jackpot and prize pool too.
+  const bot = await (await import("./payout.server")).botInfo();
+  const payout = bot.address && bot.address !== addr ? num(bot.balance) : 0;
+  return { balance: String(liquid + staked + locked + payout), liquidBalance: String(liquid), stakedBalance: String(staked), lockedBalance: String(locked), payoutWalletBalance: String(payout), walletAddress: addr, lastUpdated: now };
 }
 
 // ---------- jobs ----------
