@@ -58,14 +58,7 @@ function SettingsPage() {
     <>
       <AdminTitle title="Site Settings" />
       <ListState q={q}>
-        {(() => { const b = s["payoutBot"] as { address?: string | null; balance?: string | null; error?: string; unexplainedDrop?: number } | undefined; return (
-          <div className="mb-6 rounded-xl border bg-card p-4 text-sm">
-            <p className="font-semibold">Payment Bot wallet</p>
-            {b?.address ? <p className="mt-1 break-all font-mono text-xs">{b.address} · {b.balance ?? "?"} CRO</p> : <p className="mt-1 text-muted-foreground">{b?.error ?? "Save a Payment Bot Mnemonic below to set up automatic prize payments."}</p>}
-            {!!b?.unexplainedDrop && <p className="mt-2 font-semibold text-destructive">Warning: {b.unexplainedDrop} CRO left this wallet without a logged payout.</p>}
-            <p className="mt-2 text-xs text-muted-foreground">Use a wallet only for payouts, holding about one week of prizes. Saving a new phrase switches automatic payouts off until you check it with a manual run.</p>
-            {b?.address && <Button type="button" variant="destructive" size="sm" className="mt-3" onClick={removeWallet}>Remove payment wallet</Button>}
-          </div>); })()}
+        <PayoutWalletCard bot={s["payoutBot"] as PayoutBotInfo | undefined} onRemove={removeWallet} mnemonicHint="below" />
         <form key={q.dataUpdatedAt} onSubmit={save} className="grid gap-4 sm:grid-cols-2">
           {fields.filter(([k]) => !CONNECTION_FIELDS.some(field => field === k)).map(([k, v]) => {
             const secret = /mnemonic|secret|key|password/i.test(k);
