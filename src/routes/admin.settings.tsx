@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CONNECTION_FIELDS, CONFIGURED_MASK } from "@/lib/connection-settings";
 import { adminFetch } from "@/lib/admin";
-import { AdminTitle, ListState } from "@/components/admin";
+import { AdminTitle, ListState, PayoutWalletCard, type PayoutBotInfo } from "@/components/admin";
 
 export const Route = createFileRoute("/admin/settings")({ staticData: { sitemap: false }, head: () => ({ meta: [
   { title: "Site & Connection Settings · CRO Lotto" },
