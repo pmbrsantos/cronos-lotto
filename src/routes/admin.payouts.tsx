@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Send } from "lucide-react";
 import { toast } from "sonner";
 import { adminHead } from "@/lib/admin-head";
 import { adminFetch } from "@/lib/admin";
-import { AdminTable, AdminTitle, Badge, Btn, ListState, statusTone } from "@/components/admin";
+import { AdminTable, AdminTitle, Badge, Btn, ListState, PayoutWalletCard, statusTone, type PayoutBotInfo } from "@/components/admin";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { payoutPage, payoutPageSize } from "@/lib/payout-pagination";
@@ -23,6 +23,8 @@ function Payouts() {
   const navigate = Route.useNavigate();
   const offset = limit === "all" ? 0 : (page - 1) * limit;
   const q = useQuery({ queryKey: ["admin", "payouts", page, limit], queryFn: () => adminFetch<{ runs: any[]; total: number }>("/api/admin/payouts", { params: { limit: String(limit), offset: String(offset) } }) });
+  const settings = useQuery({ queryKey: ["admin", "site-settings"], queryFn: () => adminFetch("/api/admin/site-settings") });
+  const bot = ((settings.data?.settings ?? settings.data ?? {}) as Record<string, unknown>)["payoutBot"] as PayoutBotInfo | undefined;
   const rows = q.data?.runs ?? [];
   const total = q.data?.total ?? 0;
   const pages = limit === "all" ? 1 : Math.max(1, Math.ceil(total / limit));
@@ -39,6 +41,7 @@ function Payouts() {
   return (
     <>
       <AdminTitle title="Payouts" actions={<Btn tone="gold" disabled={busy} onClick={run}><Send className="h-4 w-4" /> {busy ? "Paying…" : "Run payout now"}</Btn>} />
+      <PayoutWalletCard bot={bot} />
       <p className="mb-4 text-sm text-muted-foreground">Automatic payouts run every 4 hours when switched on in Settings. Each run pays up to 50 claimed prizes in one transaction, within the per-run and daily CRO limits set in Settings. If CRO leaves the wallet without a logged run, the bot stops and switches automatic payouts off.</p>
       <div className="mb-4 flex items-center gap-3">
         <label htmlFor="payout-limit" className="text-sm text-muted-foreground">Runs per page</label>

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Fragment, type ReactNode } from "react";
 import { adminFetch, pickList } from "@/lib/admin";
 import { Loading } from "@/components/lotto";
+import { Button } from "@/components/ui/button";
 
 export function AdminTitle({ title, actions }: { title: string; actions?: ReactNode }) {
   return (
@@ -69,3 +70,17 @@ export function Btn({ children, onClick, tone = "default", disabled, title }: { 
 }
 
 export const fmtD = (v?: string) => (v ? new Date(v).toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric" }) : "—");
+
+export type PayoutBotInfo = { address?: string | null; balance?: string | null; error?: string; unexplainedDrop?: number };
+
+export function PayoutWalletCard({ bot, onRemove, mnemonicHint = "in Settings" }: { bot?: PayoutBotInfo | undefined; onRemove?: (() => void) | undefined; mnemonicHint?: string | undefined }) {
+  return (
+    <div className="mb-6 rounded-xl border bg-card p-4 text-sm">
+      <p className="font-semibold">Payment Bot wallet</p>
+      {bot?.address ? <p className="mt-1 break-all font-mono text-xs">{bot.address} · {bot.balance ?? "?"} CRO</p> : <p className="mt-1 text-muted-foreground">{bot?.error ?? `Save a Payment Bot Mnemonic ${mnemonicHint} to set up automatic prize payments.`}</p>}
+      {!!bot?.unexplainedDrop && <p className="mt-2 font-semibold text-destructive">Warning: {bot.unexplainedDrop} CRO left this wallet without a logged payout.</p>}
+      <p className="mt-2 text-xs text-muted-foreground">Use a wallet only for payouts, holding about one week of prizes. Saving a new phrase switches automatic payouts off until you check it with a manual run.</p>
+      {bot?.address && onRemove && <Button type="button" variant="destructive" size="sm" className="mt-3" onClick={onRemove}>Remove payment wallet</Button>}
+    </div>
+  );
+}
