@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Fragment, type ReactNode } from "react";
 import { adminFetch, pickList } from "@/lib/admin";
 import { Loading } from "@/components/lotto";
+import { Button } from "@/components/ui/button";
 
 export function AdminTitle({ title, actions }: { title: string; actions?: ReactNode }) {
   return (
