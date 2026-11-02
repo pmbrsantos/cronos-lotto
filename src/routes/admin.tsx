@@ -25,15 +25,15 @@ export const Route = createFileRoute("/admin")({
 
 const NAV = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/admin/statistics", label: "Statistics", icon: BarChart3 },
   { to: "/admin/participants", label: "Participants", icon: Users },
   { to: "/admin/draws", label: "Draws", icon: Dices },
   { to: "/admin/tickets", label: "Tickets", icon: Ticket },
   { to: "/admin/prizes", label: "Prizes", icon: Trophy },
-  { to: "/admin/users", label: "Admin Users", icon: UserCog },
-  { to: "/admin/settings", label: "Settings", icon: Settings },
-  { to: "/admin/statistics", label: "Statistics", icon: BarChart3 },
   { to: "/admin/payouts", label: "Payouts", icon: Wallet },
   { to: "/admin/jobs", label: "Jobs", icon: Clock },
+  { to: "/admin/users", label: "Admin Users", icon: UserCog },
+  { to: "/admin/settings", label: "Settings", icon: Settings },
 ] as const;
 
 function AdminLayout() {

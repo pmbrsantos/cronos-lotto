@@ -439,6 +439,10 @@ export async function handle(r: Req): Promise<Res> {
     try { return ok(await (await import("./payout.server")).runPayout("manual")); }
     catch (e) { return err(500, (e as Error).message); }
   }
+  const pageRange = (qs: URLSearchParams) => {
+    const l = Number(qs.get("limit") ?? 50), o = Number(qs.get("offset") ?? 0);
+    return { limit: Number.isFinite(l) ? Math.max(1, Math.min(500, Math.floor(l))) : 50, offset: Number.isFinite(o) ? Math.max(0, Math.floor(o)) : 0 };
+  };
   if (GET && m("/api/admin/draws")) {
     const requestedLimit = Number(query.get("limit") ?? 100);
     const requestedOffset = Number(query.get("offset") ?? 0);
@@ -473,8 +477,14 @@ export async function handle(r: Req): Promise<Res> {
     return ok({ tickets: rows.map((t: any) => ({ id: t.id, numbers: t.number, walletAddress: t.wallets?.address, isActive: t.is_active, type: t.is_custom ? "Custom" : "Auto", createdAt: t.created_at })) });
   }
   if (GET && m("/api/admin/prizes")) {
-    const rows = await q(db.from("prizes").select("*,wallets(address),tickets(number),draws(draw_number)").order("created_at", { ascending: false }).limit(500));
-    return ok({ prizes: rows.map((x: any) => ({ id: x.id, drawNumber: x.draws?.draw_number, matchCount: x.match_count, amount: String(x.amount), status: x.status === "CLAIMED" && x.paid_at ? "PAID" : x.status, walletAddress: x.wallets?.address, ticketNumbers: x.tickets?.number, expiresAt: x.expires_at, transactionHash: x.paid_at ? x.transaction_hash : null })) });
+    const { limit, offset } = pageRange(query);
+    const wallet = (query.get("wallet") ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 80);
+    let sel = db.from("prizes").select(`*,wallets${wallet ? "!inner" : ""}(address),tickets(number),draws(draw_number)`, { count: "exact" });
+    if (wallet) sel = sel.ilike("wallets.address", `%${wallet}%`);
+    const { data, count, error } = await sel.order("created_at", { ascending: false }).range(offset, offset + limit - 1);
+    if (error) throw new Error(error.message);
+    const rows = data ?? [];
+    return ok({ total: count ?? 0, prizes: rows.map((x: any) => ({ id: x.id, drawNumber: x.draws?.draw_number, matchCount: x.match_count, amount: String(x.amount), status: x.status === "CLAIMED" && x.paid_at ? "PAID" : x.status, walletAddress: x.wallets?.address, ticketNumbers: x.tickets?.number, expiresAt: x.expires_at, transactionHash: x.paid_at ? x.transaction_hash : null })) });
   }
   if (GET && m("/api/admin/prizes/expired/preview")) {
     const { count } = await db.from("prizes").select("id", { count: "exact", head: true }).eq("status", "PENDING").lte("expires_at", new Date().toISOString());
@@ -518,8 +528,11 @@ export async function handle(r: Req): Promise<Res> {
     return ok({ success: true });
   }
   if (GET && m("/api/admin/jobs")) {
-    const rows = await q(db.from("sync_jobs").select("*").order("created_at", { ascending: false }).limit(50));
-    return ok({ jobs: rows });
+    const { limit, offset } = pageRange(query);
+    const { data, count, error } = await db.from("sync_jobs").select("*", { count: "exact" })
+      .order("created_at", { ascending: false }).range(offset, offset + limit - 1);
+    if (error) throw new Error(error.message);
+    return ok({ jobs: data ?? [], total: count ?? 0 });
   }
   if (POST && (p = m("/api/admin/jobs/:name"))) {
     if (p["name"] === "sync") return ok(await syncAllStakes());
