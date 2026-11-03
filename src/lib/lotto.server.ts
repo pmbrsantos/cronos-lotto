@@ -482,7 +482,8 @@ export async function handle(r: Req): Promise<Res> {
     const fetchPage = (start: number, size: number) => {
       let sel = db.from("prizes").select(`*,wallets${wallet ? "!inner" : ""}(address),tickets(number),draws(draw_number)`, { count: "exact" });
       if (wallet) sel = sel.ilike("wallets.address", `%${wallet}%`);
-      return sel.order("created_at", { ascending: false }).range(start, start + size - 1);
+      // id tiebreaker: prizes share created_at within a draw, and unstable ties make chunked reads skip rows.
+      return sel.order("created_at", { ascending: false }).order("id", { ascending: false }).range(start, start + size - 1);
     };
     const { data, count, error } = await fetchPage(offset, limit === "all" ? 500 : limit);
     if (error) throw new Error(error.message);
