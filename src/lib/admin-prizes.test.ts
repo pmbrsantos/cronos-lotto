@@ -20,7 +20,7 @@ describe("Admin prizes pagination", () => {
     vi.clearAllMocks();
     mocks.getUser.mockResolvedValue({ data: { user: { id: "admin" } } });
     const role = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: { is_active: true, role: "ADMIN" }, error: null }) };
-    const prizes: Record<string, unknown> = { select: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(), range: mocks.range };
+    const prizes: Record<string, unknown> = { select: vi.fn().mockReturnThis(), order: mocks.order.mockReturnThis(), range: mocks.range };
     prizes["ilike"] = mocks.ilike;
     mocks.ilike.mockImplementation(() => prizes);
     mocks.range.mockImplementation((start: number, end: number) => {
@@ -51,6 +51,7 @@ describe("Admin prizes pagination", () => {
     expect(result.total).toBe(480);
     expect(result.prizes).toHaveLength(480);
     expect(new Set(result.prizes.map((p) => p.id)).size).toBe(480);
+    expect(mocks.order).toHaveBeenCalledWith("id", { ascending: false });
   });
   it("wallet filter narrows both the rows and the total", async () => {
     const { body } = await request("limit=50&offset=0&wallet=6xqxt");
