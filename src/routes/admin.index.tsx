@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { adminHead } from "@/lib/admin-head";
 import { useQuery } from "@tanstack/react-query";
-import { Calendar, Hash, Ticket, Trophy, Users, Dices } from "lucide-react";
+import { Calendar, Hash, Ticket, Users, Dices } from "lucide-react";
 import { adminFetch } from "@/lib/admin";
 import { AdminTitle, ListState } from "@/components/admin";
 import { StatCard } from "@/components/lotto";
@@ -23,7 +23,6 @@ function Dashboard() {
           <StatCard icon={<Ticket className="h-5 w-5" />} value={n(s.activeTickets)} label="Active Tickets" />
           <StatCard icon={<Hash className="h-5 w-5" />} value={n(s.drawsCompleted ?? s.totalDraws)} label="Draws Completed" />
           <StatCard icon={<Dices className="h-5 w-5" />} value={s.latestDrawNumber ? `#${s.latestDrawNumber}` : "—"} label="Latest Draw" />
-          <StatCard icon={<Trophy className="h-5 w-5" />} value={n(s.upcomingDraws ?? 0)} label="Upcoming Draws" />
           <StatCard icon={<Calendar className="h-5 w-5" />} value={typeof next === "string" ? new Date(next).toLocaleString() : "Not scheduled"} label="Next Draw" />
         </div>
       </ListState>
