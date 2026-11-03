@@ -21,7 +21,7 @@ describe("Admin prizes pagination", () => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: "admin" } } });
     const role = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: { is_active: true, role: "ADMIN" }, error: null }) };
     const prizes: Record<string, unknown> = { select: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(), range: mocks.range };
-    prizes.ilike = mocks.ilike;
+    prizes["ilike"] = mocks.ilike;
     mocks.ilike.mockImplementation(() => prizes);
     mocks.range.mockImplementation((start: number, end: number) => {
       const filtered = mocks.ilike.mock.calls.length > 0;
