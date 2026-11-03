@@ -548,11 +548,29 @@ export async function handle(r: Req): Promise<Res> {
     return ok({ success: true });
   }
   if (GET && m("/api/admin/jobs")) {
-    const { limit, offset } = pageRange(query);
-    const { data, count, error } = await db.from("sync_jobs").select("*", { count: "exact" })
-      .order("created_at", { ascending: false }).range(offset, offset + limit - 1);
+    const { limit, offset } = payoutRange(query);
+    const fetchPage = (start: number, size: number) => db.from("sync_jobs").select("*", { count: "exact" })
+      // id tiebreaker: jobs can share created_at, and unstable ties make chunked reads skip rows.
+      .order("created_at", { ascending: false }).order("id", { ascending: false }).range(start, start + size - 1);
+    const { data, count, error } = await fetchPage(offset, limit === "all" ? 500 : limit);
     if (error) throw new Error(error.message);
-    return ok({ jobs: data ?? [], total: count ?? 0 });
+    const rows = [...(data ?? [])];
+    const total = count ?? 0;
+    if (limit === "all") {
+      // Chunk reads so All is not silently truncated by the database response limit.
+      const size = 500;
+      const seen = new Set(rows.map((x: any) => x.id));
+      const starts: number[] = [];
+      for (let s = rows.length; s < total; s += size) starts.push(s);
+      for (let i = 0; i < starts.length; i += 8) {
+        const pages = await Promise.all(starts.slice(i, i + 8).map((s) => fetchPage(s, size)));
+        for (const p of pages) {
+          if (p.error) throw new Error(p.error.message);
+          for (const x of p.data ?? []) if (!seen.has(x.id)) { seen.add(x.id); rows.push(x); }
+        }
+      }
+    }
+    return ok({ jobs: rows, total });
   }
   if (POST && (p = m("/api/admin/jobs/:name"))) {
     if (p["name"] === "sync") return ok(await syncAllStakes());
