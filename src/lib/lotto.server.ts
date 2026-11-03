@@ -490,11 +490,17 @@ export async function handle(r: Req): Promise<Res> {
     const total = count ?? 0;
     if (limit === "all") {
       // Chunk reads so All is not silently truncated by the database response limit.
-      while (rows.length < total) {
-        const page = await fetchPage(rows.length, 500);
-        if (page.error) throw new Error(page.error.message);
-        if (!page.data?.length) break;
-        rows.push(...page.data);
+      const size = 500;
+      const seen = new Set(rows.map((x: any) => x.id));
+      const starts: number[] = [];
+      for (let s = rows.length; s < total; s += size) starts.push(s);
+      // Bounded parallel chunks: sequential 500-row reads made All take ~40s for 20k prizes.
+      for (let i = 0; i < starts.length; i += 8) {
+        const pages = await Promise.all(starts.slice(i, i + 8).map((s) => fetchPage(s, size)));
+        for (const p of pages) {
+          if (p.error) throw new Error(p.error.message);
+          for (const x of p.data ?? []) if (!seen.has(x.id)) { seen.add(x.id); rows.push(x); }
+        }
       }
     }
     return ok({ total, prizes: rows.map((x: any) => ({ id: x.id, drawNumber: x.draws?.draw_number, matchCount: x.match_count, amount: String(x.amount), status: x.status === "CLAIMED" && x.paid_at ? "PAID" : x.status, walletAddress: x.wallets?.address, ticketNumbers: x.tickets?.number, expiresAt: x.expires_at, transactionHash: x.paid_at ? x.transaction_hash : null })) });
