@@ -477,14 +477,27 @@ export async function handle(r: Req): Promise<Res> {
     return ok({ tickets: rows.map((t: any) => ({ id: t.id, numbers: t.number, walletAddress: t.wallets?.address, isActive: t.is_active, type: t.is_custom ? "Custom" : "Auto", createdAt: t.created_at })) });
   }
   if (GET && m("/api/admin/prizes")) {
-    const { limit, offset } = pageRange(query);
+    const { limit, offset } = payoutRange(query);
     const wallet = (query.get("wallet") ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 80);
-    let sel = db.from("prizes").select(`*,wallets${wallet ? "!inner" : ""}(address),tickets(number),draws(draw_number)`, { count: "exact" });
-    if (wallet) sel = sel.ilike("wallets.address", `%${wallet}%`);
-    const { data, count, error } = await sel.order("created_at", { ascending: false }).range(offset, offset + limit - 1);
+    const fetchPage = (start: number, size: number) => {
+      let sel = db.from("prizes").select(`*,wallets${wallet ? "!inner" : ""}(address),tickets(number),draws(draw_number)`, { count: "exact" });
+      if (wallet) sel = sel.ilike("wallets.address", `%${wallet}%`);
+      return sel.order("created_at", { ascending: false }).range(start, start + size - 1);
+    };
+    const { data, count, error } = await fetchPage(offset, limit === "all" ? 500 : limit);
     if (error) throw new Error(error.message);
-    const rows = data ?? [];
-    return ok({ total: count ?? 0, prizes: rows.map((x: any) => ({ id: x.id, drawNumber: x.draws?.draw_number, matchCount: x.match_count, amount: String(x.amount), status: x.status === "CLAIMED" && x.paid_at ? "PAID" : x.status, walletAddress: x.wallets?.address, ticketNumbers: x.tickets?.number, expiresAt: x.expires_at, transactionHash: x.paid_at ? x.transaction_hash : null })) });
+    const rows = [...(data ?? [])];
+    const total = count ?? 0;
+    if (limit === "all") {
+      // Chunk reads so All is not silently truncated by the database response limit.
+      while (rows.length < total) {
+        const page = await fetchPage(rows.length, 500);
+        if (page.error) throw new Error(page.error.message);
+        if (!page.data?.length) break;
+        rows.push(...page.data);
+      }
+    }
+    return ok({ total, prizes: rows.map((x: any) => ({ id: x.id, drawNumber: x.draws?.draw_number, matchCount: x.match_count, amount: String(x.amount), status: x.status === "CLAIMED" && x.paid_at ? "PAID" : x.status, walletAddress: x.wallets?.address, ticketNumbers: x.tickets?.number, expiresAt: x.expires_at, transactionHash: x.paid_at ? x.transaction_hash : null })) });
   }
   if (GET && m("/api/admin/prizes/expired/preview")) {
     const { count } = await db.from("prizes").select("id", { count: "exact", head: true }).eq("status", "PENDING").lte("expires_at", new Date().toISOString());

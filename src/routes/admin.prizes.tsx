@@ -8,30 +8,33 @@ import { adminFetch, toNums } from "@/lib/admin";
 import { AdminTable, AdminTitle, Badge, Btn, ListState, fmtD, statusTone } from "@/components/admin";
 import { AdminPager } from "@/components/admin-pager";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Balls } from "@/components/lotto";
 import { fmtCRO, tierLabel } from "@/lib/api";
+import { payoutPage, payoutPageSize } from "@/lib/payout-pagination";
 
-const PAGE_SIZE = 50;
 export const Route = createFileRoute("/admin/prizes")({
-  validateSearch: (s: Record<string, unknown>) => {
-    const page = Number(s["page"] ?? 1);
-    return { page: Number.isFinite(page) ? Math.max(1, Math.floor(page)) : 1, wallet: typeof s["wallet"] === "string" ? s["wallet"] : "" };
-  },
+  validateSearch: (s: Record<string, unknown>) => ({
+    page: payoutPage(s["page"]),
+    limit: payoutPageSize(s["limit"]),
+    wallet: typeof s["wallet"] === "string" ? s["wallet"] : "",
+  }),
   staticData: { sitemap: false }, head: () => adminHead("Prizes"), component: Prizes,
 });
 
 function Prizes() {
-  const { page, wallet } = Route.useSearch();
+  const { page, limit, wallet } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [text, setText] = useState(wallet);
   useEffect(() => {
-    const t = setTimeout(() => { if (text.trim() !== wallet) navigate({ search: { page: 1, wallet: text.trim() } }); }, 400);
+    const t = setTimeout(() => { if (text.trim() !== wallet) navigate({ search: { page: 1, limit, wallet: text.trim() } }); }, 400);
     return () => clearTimeout(t);
-  }, [text, wallet, navigate]);
+  }, [text, wallet, limit, navigate]);
+  const offset = limit === "all" ? 0 : (page - 1) * limit;
   const q = useQuery({
-    queryKey: ["admin", "prizes", page, wallet],
+    queryKey: ["admin", "prizes", page, limit, wallet],
     queryFn: () => adminFetch<{ prizes: any[]; total: number }>("/api/admin/prizes", {
-      params: { limit: String(PAGE_SIZE), offset: String((page - 1) * PAGE_SIZE), ...(wallet ? { wallet } : {}) },
+      params: { limit: String(limit), offset: String(offset), ...(wallet ? { wallet } : {}) },
     }),
   });
   const qc = useQueryClient();
@@ -46,10 +49,18 @@ function Prizes() {
     } catch (e) { toast.error((e as Error).message); }
   };
   const rows = q.data?.prizes ?? [];
+  const total = q.data?.total ?? 0;
   return (
     <>
       <AdminTitle title="Prizes" actions={<Btn tone="danger" onClick={cancelExpired}><Trash2 className="h-4 w-4" /> Cancel Expired</Btn>} />
-      <Input className="mb-4 max-w-md font-mono" placeholder="Filter by wallet address" aria-label="Filter by wallet address" value={text} onChange={(e) => setText(e.target.value)} />
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Input className="max-w-md font-mono" placeholder="Filter by wallet address" aria-label="Filter by wallet address" value={text} onChange={(e) => setText(e.target.value)} />
+        <label htmlFor="prizes-limit" className="text-sm text-muted-foreground">Prizes per page</label>
+        <Select value={String(limit)} onValueChange={(v) => navigate({ search: { page: 1, limit: payoutPageSize(v), wallet } })}>
+          <SelectTrigger id="prizes-limit" className="w-28"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="50">50</SelectItem><SelectItem value="100">100</SelectItem><SelectItem value="all">All</SelectItem></SelectContent>
+        </Select>
+      </div>
       <ListState q={q}>
         <AdminTable rows={rows} cols={[
           { header: "Draw", cell: (r) => <b>{r.drawNumber ? `#${r.drawNumber}` : "—"}</b> },
@@ -62,8 +73,8 @@ function Prizes() {
           { header: "Ticket", cell: (r) => <Balls size="sm" numbers={toNums(r.ticketNumbers)} /> },
           { header: "Expires", cell: (r) => fmtD(r.expiresAt) },
         ]} />
-        <AdminPager label="prizes" page={page} pageSize={PAGE_SIZE} shown={rows.length} total={q.data?.total ?? 0} busy={q.isFetching}
-          onPage={(p) => navigate({ search: { page: p, wallet } })} />
+        <AdminPager label="prizes" page={limit === "all" ? 1 : page} pageSize={limit === "all" ? Math.max(1, total) : limit} shown={rows.length} total={total} busy={q.isFetching}
+          onPage={(p) => navigate({ search: { page: p, limit, wallet } })} />
       </ListState>
     </>
   );
