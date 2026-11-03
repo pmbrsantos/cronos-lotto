@@ -1,5 +1,6 @@
 - [x] Include tier-locked CRO in the front-page jackpot without changing draw prize calculations; verified 23,633.70 CRO including 22,910.95 locked CRO, with two tests passing.
 - [x] Add payout pagination and 50 / 100 / All limits, expand details below the selected run; verified all 25 real admin runs, persisted selection, inline paid addresses, and five pagination/access tests.
+- [x] Add a "Prizes per page" selector (50 / 100 / All) to Admin Prizes beside the wallet filter; verified 50, 100, page 2, the filtered wallet's 147 prizes and all 20,342 prizes with six tests.
 - [x] Replace migrated zero prize pools with each draw's paid-prize total and verify.
 - [x] Update Validator page wording to Cronos POS Validator and verify.
 - [x] Add masked Admin configuration for payout credentials and Reown, preserving existing values.
