@@ -23,7 +23,6 @@ function Dashboard() {
           <StatCard icon={<Ticket className="h-5 w-5" />} value={n(s.activeTickets)} label="Active Tickets" />
           <StatCard icon={<Hash className="h-5 w-5" />} value={n(s.drawsCompleted ?? s.totalDraws)} label="Draws Completed" />
           <StatCard icon={<Dices className="h-5 w-5" />} value={s.latestDrawNumber ? `#${s.latestDrawNumber}` : "—"} label="Latest Draw" />
-          <StatCard icon={<Trophy className="h-5 w-5" />} value={n(s.upcomingDraws ?? 0)} label="Upcoming Draws" />
           <StatCard icon={<Calendar className="h-5 w-5" />} value={typeof next === "string" ? new Date(next).toLocaleString() : "Not scheduled"} label="Next Draw" />
         </div>
       </ListState>
