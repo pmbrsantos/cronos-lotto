@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { adminHead } from "@/lib/admin-head";
 import { useQuery } from "@tanstack/react-query";
-import { Calendar, Hash, Ticket, Trophy, Users, Dices } from "lucide-react";
+import { Calendar, Hash, Ticket, Users, Dices } from "lucide-react";
 import { adminFetch } from "@/lib/admin";
 import { AdminTitle, ListState } from "@/components/admin";
 import { StatCard } from "@/components/lotto";
