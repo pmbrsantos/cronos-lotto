@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Hash, Ticket, Trophy, Users } from "lucide-react";
-import { DrawRow, PageHeader, Panel, StatCard } from "@/components/lotto";
+import { DrawRow, PageHeader, Panel, PrizeTierBar, StatCard } from "@/components/lotto";
 import { drawsQuery, fmtNum, statsQuery, TIERS } from "@/lib/api";
 
 export const Route = createFileRoute("/stats")({
@@ -38,9 +38,7 @@ function Stats() {
             {TIERS.map((t) => (
               <div key={t.match}>
                 <div className="flex justify-between text-sm"><span>{t.name} ({t.match}/6)</span><span className="font-semibold">{t.share}</span></div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-secondary">
-                  <div className="bg-gold h-full rounded-full" style={{ width: `${Math.max(100 / t.divisor, 1)}%` }} />
-                </div>
+                <PrizeTierBar divisor={t.divisor} />
               </div>
             ))}
           </div>

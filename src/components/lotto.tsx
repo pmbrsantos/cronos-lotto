@@ -30,6 +30,15 @@ export function Panel({ children, className }: { children: ReactNode; className?
   return <div className={cn("rounded-2xl border bg-card p-5 sm:p-8", className)}>{children}</div>;
 }
 
+export function PrizeTierBar({ divisor }: { divisor: number }) {
+  return (
+    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-secondary">
+      <div className="bg-gold h-full rounded-full" style={{ width: `${Math.max(100 / divisor, 1)}%` }} />
+    </div>
+  );
+}
+
+
 export function StatCard({ icon, value, label }: { icon: ReactNode; value: ReactNode; label: string }) {
   return (
     <div className="rounded-2xl border bg-card p-4 sm:p-6">
