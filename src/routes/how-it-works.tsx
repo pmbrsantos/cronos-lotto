@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { PageHeader, Panel } from "@/components/lotto";
+import { PageHeader, Panel, PrizeTierBar } from "@/components/lotto";
 import { TIERS } from "@/lib/api";
 
 export const Route = createFileRoute("/how-it-works")({
@@ -60,10 +60,13 @@ function HowItWorks() {
           <h2 className="text-xl font-bold">Prize Tiers</h2>
           <div className="mt-4 divide-y">
             {TIERS.map((t) => (
-              <div key={t.match} className="flex items-center justify-between py-3 text-sm">
-                <span className="font-mono text-primary">{t.match}/6</span>
-                <span className="flex-1 px-4">{t.name}</span>
-                <span className="font-semibold">{t.share}</span>
+              <div key={t.match} className="py-3 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-primary">{t.match}/6</span>
+                  <span className="flex-1 px-4">{t.name}</span>
+                  <span className="font-semibold">{t.share}</span>
+                </div>
+                <PrizeTierBar divisor={t.divisor} />
               </div>
             ))}
           </div>

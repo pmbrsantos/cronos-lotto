@@ -13,4 +13,6 @@
 - [x] Full security review: basic and deep scans found no issues; nothing points to the site as the source of the leak.
 - [x] Configure new payout wallet and verify a manual payment: 15 prizes, 75.00000001 CRO, tx 62819DD8..., memo "CRO Lotto - prize payment"; automatic payouts switched back on and the payout wallet record points at the new address.
 - [ ] Jackpot display and pool still read the compromised wallet cro1suef2... (22,910.95 CRO locked); user to move those funds and confirm the new jackpot address.
-- [x] Show the payment bot wallet (address, balance, guidance) on the Admin Payouts page, shared with Settings; verified signed in as admin.- [x] Add a "Jobs per page" selector (50 / 100 / All) to Admin Jobs; verified 50, 100 and All all list the 45 job records with the selection kept in the address, five rule tests passing.
+- [x] Show the payment bot wallet (address, balance, guidance) on the Admin Payouts page, shared with Settings; verified signed in as admin.
+- [x] Add a "Jobs per page" selector (50 / 100 / All) to Admin Jobs; verified 50, 100 and All all list the 45 job records with the selection kept in the address, five rule tests passing.
+- [x] Add the Statistics prize-distribution bars to How It Works "Prize Tiers" through one shared bar component; verified all five tiers render identical bars on both pages.
