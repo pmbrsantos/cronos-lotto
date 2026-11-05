@@ -131,8 +131,9 @@ export function cancelExpired() {
 export function runDraw() {
   return logJob("DRAW", async () => {
     await syncAllStakes().catch(() => null); // fresh tickets when possible; draw still runs on last snapshot
-    // Locked principal is displayed in holdings, but cannot fund current prize payments.
-    const pool = num((await jackpotInfo(false)).balance);
+    // Draw awards use total jackpot holdings, including owned tier-locked principal.
+    // The payment bot separately checks its available balance before broadcasting.
+    const pool = num((await jackpotInfo()).balance);
     if (pool <= 0) throw new Error("Cannot run draw: jackpot wallet has zero balance");
     const bytes = crypto.getRandomValues(new Uint8Array(6));
     const winning = [...bytes].map((b) => String(b % 16).padStart(2, "0")).join("-");
