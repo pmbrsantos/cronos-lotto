@@ -16,3 +16,4 @@
 - [x] Show the payment bot wallet (address, balance, guidance) on the Admin Payouts page, shared with Settings; verified signed in as admin.
 - [x] Add a "Jobs per page" selector (50 / 100 / All) to Admin Jobs; verified 50, 100 and All all list the 45 job records with the selection kept in the address, five rule tests passing.
 - [x] Add the Statistics prize-distribution bars to How It Works "Prize Tiers" through one shared bar component; verified all five tiers render identical bars on both pages.
+- [ ] Correct latest draw pool for omitted jackpot tier-locked CRO and update only unpaid Silver prizes; prevent future omission and verify.
