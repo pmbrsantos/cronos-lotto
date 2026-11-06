@@ -23,8 +23,7 @@ describe("Admin payout history", () => {
     const response = await request("");
     expect((response.body as { runs: unknown[] }).runs).toHaveLength(50);
     expect(mocks.range).toHaveBeenCalledWith(0, 49);
-    const body = await res.clone().json();
-    expect(body.runs[0].tx_count).toBe(2);
+    expect((response.body as { runs: { tx_count: number }[] }).runs[0].tx_count).toBe(2);
   });
   it("supports 100-run pages and next/previous offsets", async () => {
     const first = await request("limit=100&offset=0");
