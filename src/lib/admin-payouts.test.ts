@@ -14,7 +14,8 @@ describe("Admin payout history", () => {
     const role = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: { is_active: true, role: "ADMIN" }, error: null }) };
     const runs = { select: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(), range: mocks.range };
     mocks.range.mockImplementation((start, end) => Promise.resolve({ data: history.slice(start, end + 1), count: history.length, error: null }));
-    mocks.from.mockImplementation(table => table === "user_roles" ? role : runs);
+    const items: any = { select: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(), not: vi.fn().mockReturnThis(), limit: vi.fn().mockResolvedValue({ data: [{ run_id: "0", tx_hash: "A" }, { run_id: "0", tx_hash: "B" }, { run_id: "0", tx_hash: "A" }], error: null }) };
+    mocks.from.mockImplementation(table => table === "user_roles" ? role : table === "payout_run_items" ? items : runs);
   });
   const request = (query: string, auth = true) => handle({ method: "GET", path: "/api/admin/payouts", query: new URLSearchParams(query), body: null, headers: new Headers(auth ? { authorization: "Bearer test-token" } : {}) });
 
@@ -22,6 +23,7 @@ describe("Admin payout history", () => {
     const response = await request("");
     expect((response.body as { runs: unknown[] }).runs).toHaveLength(50);
     expect(mocks.range).toHaveBeenCalledWith(0, 49);
+    expect((response.body as { runs: { tx_count: number }[] }).runs[0]?.tx_count).toBe(2);
   });
   it("supports 100-run pages and next/previous offsets", async () => {
     const first = await request("limit=100&offset=0");

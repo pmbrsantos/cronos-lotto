@@ -58,7 +58,7 @@ function Payouts() {
           { header: "Prizes", cell: (r) => r.prize_count },
           { header: "Total CRO", cell: (r) => Number(r.total_amount).toFixed(2) },
           { header: "Fee", cell: (r) => r.fee_basecro != null && r.prize_count ? `${(r.fee_basecro / 1e8).toFixed(5)} CRO` : "—" },
-          { header: "TX", cell: (r) => tx(r.tx_hash) },
+          { header: "TX", cell: (r) => r.tx_count > 1 ? <button type="button" className="text-xs text-primary underline" onClick={() => setOpen(r.id)}>{r.tx_count} TXs — see Details</button> : tx(r.tx_hash) },
           { header: "Error", cell: (r) => <span className="text-xs text-destructive">{r.error ?? ""}</span> },
           { header: "", cell: (r) => r.prize_count ? <Btn onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? "Hide" : "Details"}</Btn> : null },
         ]} />
