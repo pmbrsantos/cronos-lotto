@@ -421,6 +421,15 @@ export async function handle(r: Req): Promise<Res> {
         runs.push(...page.data);
       }
     }
+    // Count distinct transactions per run so the list can point to Details when a run sent several.
+    const ids = runs.map((r: any) => r.id);
+    const txs: Record<string, Set<string>> = {};
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data: items, error: e } = await db.from("payout_run_items").select("run_id,tx_hash").in("run_id", ids.slice(i, i + 200)).not("tx_hash", "is", null).limit(10000);
+      if (e) throw new Error(e.message);
+      for (const it of items ?? []) (txs[it.run_id] ??= new Set()).add(it.tx_hash as string);
+    }
+    for (const r of runs as any[]) r.tx_count = Math.max(txs[r.id]?.size ?? 0, r.tx_hash ? 1 : 0);
     return ok({ runs, total, limit, offset });
   }
   if (GET && (p = m("/api/admin/payouts/:id"))) {
