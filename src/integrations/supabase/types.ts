@@ -22,6 +22,7 @@ export type Database = {
           details: Json | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_email?: string | null
@@ -48,6 +49,7 @@ export type Database = {
           random_seed: string | null
           winning_numbers: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           draw_number: number
@@ -80,6 +82,7 @@ export type Database = {
           status: string | null
           tx_hash: string | null
         }
+        ComputedFields: never
         Insert: {
           address: string
           amount: number
@@ -127,6 +130,7 @@ export type Database = {
           trigger: string
           tx_hash: string | null
         }
+        ComputedFields: never
         Insert: {
           balance_before?: number | null
           error?: string | null
@@ -174,6 +178,7 @@ export type Database = {
           updated_at: string
           wallet_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           claimed_at?: string | null
@@ -251,6 +256,7 @@ export type Database = {
           validator_address: string | null
           validator_moniker: string | null
         }
+        ComputedFields: never
         Insert: {
           chain_rest_url?: string | null
           created_at?: string
@@ -306,6 +312,7 @@ export type Database = {
           total: number
           type: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -342,6 +349,7 @@ export type Database = {
           updated_at: string
           wallet_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -380,6 +388,7 @@ export type Database = {
           user_id: string
           wallet_address: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -412,6 +421,7 @@ export type Database = {
           user_agent: string | null
           visitor_id: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           browser?: string | null
@@ -448,6 +458,7 @@ export type Database = {
           sequence: string | null
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           account_number?: string | null
           address: string
@@ -483,6 +494,7 @@ export type Database = {
           stake_amount: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address: string
           ban_reason?: string | null
@@ -514,7 +526,7 @@ export type Database = {
         Args: { full_snapshot?: boolean; snapshot: Json }
         Returns: Json
       }
-      lotto_job_token: { Args: never; Returns: string }
+      lotto_job_token: { Args: Record<PropertyKey, never>; Returns: string }
       lotto_lock_payout: {
         Args: { _max: number; _run: string }
         Returns: {
@@ -526,7 +538,7 @@ export type Database = {
         }[]
       }
       lotto_match_count: { Args: { a: string; b: string }; Returns: number }
-      lotto_random_ticket: { Args: never; Returns: string }
+      lotto_random_ticket: { Args: Record<PropertyKey, never>; Returns: string }
       lotto_run_draw: {
         Args: { pool: number; seed: string; winning: string }
         Returns: Json
