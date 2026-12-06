@@ -17,7 +17,9 @@ export function trackVisit(address?: string) {
     sessionStorage.setItem(key, "1");
     let id = localStorage.getItem(VID);
     if (!id) { id = crypto.randomUUID(); localStorage.setItem(VID, id); }
+    const session = JSON.parse(localStorage.getItem("crolotto:wallet") ?? "null");
+    const walletToken = session?.address === address ? session?.walletToken : undefined;
     fetch("/api/public/lotto/visit", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ visitorId: id, address, platform: platform() }), keepalive: true }).catch(() => {});
+      body: JSON.stringify({ visitorId: id, address, walletToken, platform: platform() }), keepalive: true }).catch(() => {});
   } catch { /* tracking is best-effort */ }
 }

@@ -254,11 +254,9 @@ export async function handle(r: Req): Promise<Res> {
   const GET = method === "GET", POST = method === "POST";
   let p: Record<string, string> | null;
 
-  // Blocked wallets: refuse any wallet action (connect, sign-in, prizes, tickets, claims, visits).
-  if (seg[0] === "wallet" || seg[0] === "visit" || seg[0] === "visits" || seg[0] === "track") {
-    const addrs = [seg[seg.length - 1], r.body?.address].filter((a): a is string => typeof a === "string");
-    for (const a of addrs) if (await isBlockedWallet(decodeURIComponent(a))) return err(403, "This wallet is not allowed to use CRO Lotto");
-  }
+  // Ban state is private: check it only inside supported actions, after
+  // ownership verification. Challenges and unknown paths never consult bans.
+  const blocked = () => err(403, "This wallet is not allowed to use CRO Lotto");
 
   // ----- public -----
   if (GET && m("/config/version")) return ok({ version: "2.0" });
@@ -286,13 +284,19 @@ export async function handle(r: Req): Promise<Res> {
     return ok({ prizes: rows.map((x: any) => ({ id: x.id, drawId: x.draw_id, walletAddress: x.wallets?.address, matchCount: x.match_count, amount: String(x.amount), status: x.status, createdAt: x.created_at })) });
   }
   if (POST && (p = m("/wallet/prizes/:address"))) {
+    const address = p["address"];
+    if (!address) return err(400, "Validation failed");
     // Only the signed-in owner of the wallet can read its prize history.
-    if (!(await walletTokenValid(p["address"]!, r.body?.walletToken))) return err(401, "Please connect your wallet again");
-    return ok(await walletPrizes(p["address"]!, walletRange(r.body, 100)));
+    if (!(await walletTokenValid(address, r.body?.walletToken))) return err(401, "Please connect your wallet again");
+    if (await isBlockedWallet(address)) return blocked();
+    return ok(await walletPrizes(address, walletRange(r.body, 100)));
   }
   if (POST && (p = m("/wallet/tickets/:address"))) {
-    if (!(await walletTokenValid(p["address"]!, r.body?.walletToken))) return err(401, "Please connect your wallet again");
-    return ok(await walletTickets(p["address"]!, walletRange(r.body, 200)));
+    const address = p["address"];
+    if (!address) return err(400, "Validation failed");
+    if (!(await walletTokenValid(address, r.body?.walletToken))) return err(401, "Please connect your wallet again");
+    if (await isBlockedWallet(address)) return blocked();
+    return ok(await walletTickets(address, walletRange(r.body, 200)));
   }
   if (POST && m("/wallet/challenge")) {
     const { address, purpose } = r.body ?? {};
@@ -310,6 +314,7 @@ export async function handle(r: Req): Promise<Res> {
     if (!address) return err(400, "Validation failed");
     const bad = await checkSigned(address, "login", r.body);
     if (bad) return bad;
+    if (await isBlockedWallet(address)) return blocked();
     return ok({ success: true, ...(await refreshWallet(address)), walletToken: await issueWalletToken(address) });
   }
   if (POST && (p = m("/wallet/refresh-delegation/:address"))) {
@@ -318,12 +323,14 @@ export async function handle(r: Req): Promise<Res> {
       const adm = await adminUser(r.headers);
       if (!adm?.role) return err(401, "Please sign in with your wallet again");
     }
+    if (await isBlockedWallet(address)) return blocked();
     return ok({ success: true, ...(await refreshWallet(address)) });
   }
   if (POST && (p = m("/wallet/claim/:address"))) {
     const address = p["address"]!;
     const bad = await checkSigned(address, "claim", r.body);
     if (bad) return bad;
+    if (await isBlockedWallet(address)) return blocked();
     const w = await walletByAddress(address);
     if (!w) return err(404, "Wallet not found");
     const now = new Date().toISOString();
@@ -338,7 +345,10 @@ export async function handle(r: Req): Promise<Res> {
     const b = r.body ?? {};
     const visitorId = String(b.visitorId ?? "").slice(0, 64);
     if (!/^[\w-]{8,64}$/.test(visitorId)) return err(400, "Validation failed");
-    const address = typeof b.address === "string" && /^cro1[0-9a-z]{38,58}$/.test(b.address) ? b.address : null;
+    // Unverified addresses are anonymous visits, not a way to query ban state.
+    const address = typeof b.address === "string" && /^cro1[0-9a-z]{38,58}$/.test(b.address)
+      && await walletTokenValid(b.address, b.walletToken) ? b.address : null;
+    if (address && await isBlockedWallet(address)) return ok({ success: true });
     const ua = (r.headers.get("user-agent") ?? "").slice(0, 400);
     const platform = ["Android App", "iOS App", "Installed PWA", "Browser"].includes(b.platform) ? b.platform : "Browser";
     const ip = (r.headers.get("cf-connecting-ip") ?? r.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim() || null;

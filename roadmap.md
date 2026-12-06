@@ -17,3 +17,4 @@
 - [x] Add a "Jobs per page" selector (50 / 100 / All) to Admin Jobs; verified 50, 100 and All all list the 45 job records with the selection kept in the address, five rule tests passing.
 - [x] Add the Statistics prize-distribution bars to How It Works "Prize Tiers" through one shared bar component; verified all five tiers render identical bars on both pages.
 - [x] Correct draw #2491 pool to 23,069.67376527 CRO using 22,910.9496 CRO locked at chain height 32670026; updated ten unpaid Silver prizes to 9.232967663352293578 CRO, preserved Bronze/payment states, recorded audit, verified draw page and five tests. Future draws include locked holdings after publishing.
+- [x] Fix only the four selected wallet ban-disclosure findings; verified all four request methods, a real one-time signed claim, preserved bans, and 81 passing tests; marked only the selected findings fixed.
