@@ -22,13 +22,14 @@ function request(method: string, path: string, body: unknown = {}) {
 
 async function token(address: string) {
   const expiry = Date.now() + 60_000;
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode("wallet-session:" + testKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(testKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${address}|${expiry}`));
   return `${expiry}.${[...new Uint8Array(signature)].map(b => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  process.env["WALLET_SESSION_SECRET"] = testKey;
   insertedVisits = [];
   banChecks = [];
   challengeAddress = allowed;

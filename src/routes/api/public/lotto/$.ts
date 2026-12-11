@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// Single HTTP entry for wallet sign-in, admin panel and the payout script.
-// Each action checks its own caller (wallet signature, admin session, or payout password).
+// Single HTTP entry for wallet sign-in and the admin panel.
+// Each action checks its own caller (wallet signature or admin session).
 async function serve(request: Request, splat: string | undefined) {
   const { handle } = await import("@/lib/lotto.server");
   const url = new URL(request.url);
@@ -11,7 +11,8 @@ async function serve(request: Request, splat: string | undefined) {
     return Response.json(r.body, { status: r.status, headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     console.error(e);
-    return Response.json({ error: (e as Error).message || "Server error" }, { status: 500 });
+    // Details stay in the server log: database and provider messages are never sent to callers.
+    return Response.json({ error: "Server error" }, { status: 500 });
   }
 }
 

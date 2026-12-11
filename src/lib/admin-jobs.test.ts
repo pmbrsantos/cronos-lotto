@@ -17,7 +17,7 @@ const history = Array.from({ length: 120 }, (_, i) => ({
 describe("Admin jobs pagination", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getUser.mockResolvedValue({ data: { user: { id: "admin" } } });
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "admin", app_metadata: { providers: ["google"] } } } });
     const role = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: { is_active: true, role: "ADMIN" }, error: null }) };
     const jobs = { select: vi.fn().mockReturnThis(), order: mocks.order.mockReturnThis(), range: mocks.range };
     mocks.range.mockImplementation((start: number, end: number) => {

@@ -2,6 +2,16 @@
 export const PAYOUT_MEMO = "CRO Lotto - prize payment";
 export const MAX_PRIZES_PER_RUN = 50;
 export const GAS_PRICE = 0.025; // basecro per gas
+/** The only chain the payment bot signs for. */
+export const CHAIN_ID = "crypto-org-chain-mainnet-1";
+/** Hard CRO ceilings that Admin settings can never exceed; raising them is a deliberate code change. */
+export const PAYOUT_CEILING = { perRun: 2000, perDay: 5000 } as const;
+
+/** Effective payout limits: the saved ones, never above the ceilings; invalid values fall back to the defaults. */
+export function payoutLimits(perRun: unknown, perDay: unknown) {
+  const pick = (v: unknown, fallback: number, max: number) => { const n = Number(v); return Math.min(v != null && Number.isFinite(n) && n > 0 ? n : fallback, max); };
+  return { perRun: pick(perRun, 300, PAYOUT_CEILING.perRun), perDay: pick(perDay, 1000, PAYOUT_CEILING.perDay) };
+}
 
 export const toBasecro = (cro: number | string) => BigInt(Math.round(Number(cro) * 1e8));
 

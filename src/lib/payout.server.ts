@@ -8,7 +8,8 @@ import { sha256 } from "@noble/hashes/sha2";
 import { ripemd160 } from "@noble/hashes/legacy";
 import { base64, bech32 } from "@scure/base";
 import { sendMsg, txAuthInfo, txBody, txRaw, signDocBytes } from "./proto";
-import { PAYOUT_MEMO, MAX_PRIZES_PER_RUN, planPayout, overLimit, unexplainedDrop } from "./payout-plan";
+import { PAYOUT_MEMO, MAX_PRIZES_PER_RUN, CHAIN_ID, planPayout, overLimit, payoutLimits, unexplainedDrop } from "./payout-plan";
+import { chainBase } from "./settings-rules";
 import { settings } from "./lotto.server";
 import { restakeFee } from "./restake-fees";
 
@@ -42,7 +43,7 @@ async function signer() {
   const key = HDKey.fromMasterSeed(mnemonicToSeedSync(normalizeMnemonic(m))).derive("m/44'/394'/0'/0/0");
   const pub = key.publicKey!, priv = key.privateKey!;
   const address = bech32.encode("cro", bech32.toWords(ripemd160(sha256(pub))));
-  return { address, pub, priv, base: (s.chain_rest_url || "https://rest.mainnet.crypto.org").replace(/\/$/, "") };
+  return { address, pub, priv, base: chainBase(s.chain_rest_url) };
 }
 
 async function getJson(url: string, init?: RequestInit) {
@@ -111,6 +112,9 @@ export async function runPayout(trigger: "schedule" | "manual") {
   try {
     const sg = await signer();
     if (!sg) { await finish({ status: "FAILED", error: "Payment Bot Mnemonic is not set" }); return { status: "FAILED" }; }
+    // Sign only for the pinned chain: stop before locking anything if the node reports another one.
+    const { j: ni } = await getJson(`${sg.base}/cosmos/base/tendermint/v1beta1/node_info`).catch(() => ({ j: {} as any }));
+    if (ni?.default_node_info?.network !== CHAIN_ID) { await finish({ signer_address: sg.address, status: "FAILED", error: "The chain node did not report the Crypto.org mainnet; nothing was signed" }); return { status: "FAILED" }; }
     const { data, error } = await db.rpc("lotto_lock_payout", { _run: run.id, _max: MAX_PRIZES_PER_RUN });
     if (error) throw new Error(error.message);
     locked = data ?? [];
@@ -132,14 +136,14 @@ export async function runPayout(trigger: "schedule" | "manual") {
     }
     const since = new Date(Date.now() - 864e5).toISOString();
     const today = (await db.from("payout_runs").select("total_amount").in("status", ["PAID", "SENT_UNCONFIRMED", "PARTIAL"]).gte("started_at", since)).data ?? [];
-    const limitMsg = overLimit(Number(plan.total) / 1e8, today.reduce((t: number, x: any) => t + Number(x.total_amount ?? 0), 0), Number(s.payout_max_per_run ?? 300), Number(s.payout_max_per_day ?? 1000));
+    const limits = payoutLimits(s.payout_max_per_run, s.payout_max_per_day);
+    const limitMsg = overLimit(Number(plan.total) / 1e8, today.reduce((t: number, x: any) => t + Number(x.total_amount ?? 0), 0), limits.perRun, limits.perDay);
     if (limitMsg) { await unlock(); await finish({ ...base, status: "LIMIT_REACHED", error: limitMsg }); return { status: "LIMIT_REACHED" }; }
     await db.from("payout_run_items").insert(plan.batch.map((i: any) => ({ run_id: run.id, prize_id: i.prize_id, address: i.address, amount: i.amount, draw_number: i.draw_number, match_count: i.match_count })));
 
     const { j: acc } = await getJson(`${sg.base}/cosmos/auth/v1beta1/accounts/${sg.address}`);
     const a = acc.account?.base_account ?? acc.account ?? {};
-    const { j: ni } = await getJson(`${sg.base}/cosmos/base/tendermint/v1beta1/node_info`).catch(() => ({ j: {} as any }));
-    const chainId = ni?.default_node_info?.network || "crypto-org-chain-mainnet-1";
+    const chainId = CHAIN_ID;
     const accNum = BigInt(a.account_number ?? 0);
     let seq = BigInt(a.sequence ?? 0);
 

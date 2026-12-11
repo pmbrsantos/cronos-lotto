@@ -10,7 +10,7 @@ describe("Admin payout history", () => {
   const history = Array.from({ length: 1204 }, (_, i) => ({ id: String(i), started_at: "2026-10-25T00:00:00Z" }));
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getUser.mockResolvedValue({ data: { user: { id: "admin" } } });
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "admin", app_metadata: { providers: ["google"] } } } });
     const role = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: { is_active: true, role: "ADMIN" }, error: null }) };
     const runs = { select: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(), range: mocks.range };
     mocks.range.mockImplementation((start, end) => Promise.resolve({ data: history.slice(start, end + 1), count: history.length, error: null }));

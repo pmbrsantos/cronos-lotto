@@ -18,7 +18,7 @@ const matching = history.filter((p) => p.wallets.address === FILTERED);
 describe("Admin prizes pagination", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getUser.mockResolvedValue({ data: { user: { id: "admin" } } });
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "admin", app_metadata: { providers: ["google"] } } } });
     const role = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: { is_active: true, role: "ADMIN" }, error: null }) };
     const prizes: Record<string, unknown> = { select: vi.fn().mockReturnThis(), order: mocks.order.mockReturnThis(), range: mocks.range };
     prizes["ilike"] = mocks.ilike;

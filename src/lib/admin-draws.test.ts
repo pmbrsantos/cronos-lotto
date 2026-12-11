@@ -12,7 +12,7 @@ describe("Admin draw history pagination", () => {
   }));
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getUser.mockResolvedValue({ data: { user: { id: "admin" } } });
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "admin", app_metadata: { providers: ["google"] } } } });
     const role = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: { is_active: true, role: "ADMIN" }, error: null }) };
     const draws = { select: mocks.select, order: mocks.order, range: mocks.range };
     mocks.select.mockReturnValue(draws);

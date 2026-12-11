@@ -12,7 +12,7 @@ describe("Connection configuration access", () => {
     expect(mocks.from).not.toHaveBeenCalled();
   });
   it.each(["GET", "PUT"])("rejects authenticated non-admin %s access", async method => {
-    mocks.getUser.mockResolvedValue({ data: { user: { id: "test-user" } } });
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "test-user", app_metadata: { providers: ["google"] } } } });
     const builder = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) };
     mocks.from.mockReturnValue(builder);
     const result = await handle({ method, path: "/api/admin/site-settings", headers: new Headers({ authorization: "Bearer test-token" }), query: new URLSearchParams(), body: {} });
